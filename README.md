@@ -59,11 +59,6 @@
 - 匯出 PDF 使用瀏覽器的列印對話框：目的地選「**另存為 PDF**」，勾選「**背景圖形**」並關閉「**頁首和頁尾**」。Chrome／Edge 會在每頁下方加上「第 X 頁，共 Y 頁」。
 - 擁有者可以開啟**唯讀分享連結**：拿到連結的人不用登入就能在手機上看通告表，內容永遠是最新版；開啟後，匯出的 PDF 尾頁也會附上這個連結的 QR code。隨時可以關閉，關閉後舊連結與 QR code 立即失效。
 
-### 🤖 AI 製片助手
-
-- 用中文對話新增或修改專案資訊、場次、演員與人員通告、車表與備註；所有變更都會先列出預覽，確認後才套用，也可以復原。
-- 透過網站的伺服器轉發到 DeepSeek，**金鑰只存在伺服器**，瀏覽器看不到；每位使用者有每日使用次數上限。
-
 ---
 
 ## 程式架構
@@ -73,8 +68,7 @@
   ├─ Supabase Auth           Email + 密碼登入
   ├─ Supabase Postgres       projects / project_members / project_invites（Row Level Security）
   ├─ Supabase Storage        storyboards bucket：分鏡圖（{projectId}/{assetId}.jpg）
-  ├─ Supabase Realtime       「某版本已存檔」通知與線上成員（presence）
-  └─ Vercel Function         /api/ai-chat：驗證登入、扣每日用量、轉發 DeepSeek
+  └─ Supabase Realtime       「某版本已存檔」通知與線上成員（presence）
 ```
 
 - **存檔與衝突**：整份通告表存成一個 `jsonb` 欄位，搭配 `version` 樂觀鎖。`save_project` RPC 只在版本號相符時寫入，否則回報衝突，交給使用者決定。
@@ -87,9 +81,7 @@
 ## 專案結構
 
 ```
-api/ai-chat.ts              Vercel Function 進入點
-src/server/                 伺服器端程式（AI 轉發、請求檢查）
-src/shared/                 前後端共用的型別（通告表 schema、AI 指令）
+src/shared/                 通告表資料結構（schema）
 src/renderer/
   App.tsx                   路由：登入、專案清單、編輯器、分享頁
   AppShell.tsx              編輯器主畫面
@@ -111,15 +103,12 @@ supabase/migrations/        資料庫結構與權限
 | --- | --- | --- |
 | `VITE_SUPABASE_URL` | Supabase 專案網址 | 前端（公開） |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key | 前端（公開） |
-| `DEEPSEEK_API_KEY` | DeepSeek 金鑰 | **只放 Vercel 環境變數**，不可加 `VITE_` 前綴 |
-| `AI_DAILY_LIMIT` | 每人每天 AI 呼叫次數（預設 100） | Vercel 環境變數 |
 
 ### 常用指令
 
 ```bash
 npm install
-npm run dev           # 只跑前端（AI 助手需要 /api，請改用 vercel dev）
-npx vercel dev        # 前端 + /api/ai-chat
+npm run dev           # 開發伺服器 http://localhost:5173
 npm run typecheck
 npm test
 npm run build         # 輸出到 dist/
@@ -127,13 +116,13 @@ npm run build         # 輸出到 dist/
 
 ### 部署
 
-部署在 Vercel（設定見 `vercel.json`：建置輸出 `dist/`，所有非 `/api` 路徑導回 `index.html`）。部署後要到 Supabase 後台 **Authentication → URL Configuration** 把網站網址加到 Site URL 與 Redirect URLs，註冊驗證信與重設密碼信的連結才會導回網站。
+部署在 Vercel（設定見 `vercel.json`：建置輸出 `dist/`，所有路徑導回 `index.html`）。部署後要到 Supabase 後台 **Authentication → URL Configuration** 把網站網址加到 Site URL 與 Redirect URLs，註冊驗證信與重設密碼信的連結才會導回網站。
 
 > Supabase 內建的寄信服務每小時只能寄很少封，正式使用前請在 **Authentication → SMTP Settings** 設定自己的寄信服務（例如 Resend）。
 
 ### 測試
 
-使用 **Vitest**，涵蓋通告表 schema 與版本遷移、交通檢查、天氣轉換、AI 指令套用、AI 轉發端點的登入與用量檢查、雲端存檔狀態與路由。
+使用 **Vitest**，涵蓋通告表 schema 與版本遷移、交通檢查、天氣轉換、雲端存檔狀態與路由。
 
 ---
 

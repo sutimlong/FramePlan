@@ -63,21 +63,6 @@ export const useProjectStore = create<ProjectState>((set, get) => {
         view: keepPosition ? s.view : source.readOnly ? 'preview' : 'project',
         loadCount: s.loadCount + 1,
       })),
-    applyDocumentSnapshot: (doc, currentDayId) =>
-      set((s) => {
-        const validDayId =
-          currentDayId && doc.days.some((d) => d.id === currentDayId)
-            ? currentDayId
-            : doc.days.some((d) => d.id === s.currentDayId)
-              ? s.currentDayId
-              : doc.days[0].id
-        return {
-          doc: touch(doc),
-          dirty: true,
-          currentDayId: validDayId,
-          loadCount: s.loadCount + 1,
-        }
-      }),
     markSaved: (version, savedDoc) =>
       set((s) => ({ version, dirty: s.doc !== savedDoc, conflict: false })),
     setCloudState: (p) => set(p),

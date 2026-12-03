@@ -67,8 +67,6 @@ export interface ProjectState {
   setCurrentDay: (id: string) => void
   /** 載入雲端專案（或分享頁的唯讀文件）；keepPosition 為 true 時保留目前選取的拍攝日 */
   loadDocument: (doc: SchedDocument, source: LoadSource, keepPosition?: boolean) => void
-  /** 套用整份通告表快照（例如 AI 變更確認或復原），強制重繪富文字編輯器 */
-  applyDocumentSnapshot: (doc: SchedDocument, currentDayId?: string) => void
   /** 存檔成功：savedDoc 是送出的那份文件，存檔期間又有新編輯時仍保持 dirty */
   markSaved: (version: number, savedDoc: SchedDocument) => void
   setCloudState: (p: Partial<Pick<ProjectState, 'saving' | 'conflict' | 'shareToken' | 'version'>>) => void

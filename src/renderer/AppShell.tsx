@@ -5,7 +5,6 @@ import { useProjectStore } from '@/store/useProjectStore'
 import { exportPdf } from '@/lib/fileActions'
 import { saveNow } from '@/lib/cloud'
 import { ConflictDialog } from './components/cloud/ConflictDialog'
-import { GeminiWidget } from './components/gemini/GeminiWidget'
 import { Sidebar } from './components/layout/Sidebar'
 import { TopBar } from './components/layout/TopBar'
 import { DayBar } from './components/layout/DayBar'
@@ -142,7 +141,6 @@ export default function AppShell() {
         )}
       </AnimatePresence>
       <ConflictDialog />
-      <GeminiWidget />
     </div>
   )
 }
