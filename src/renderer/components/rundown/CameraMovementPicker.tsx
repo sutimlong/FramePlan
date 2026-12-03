@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, ChevronDown } from 'lucide-react'
 import { CAMERA_MOVEMENT_CUSTOM, CAMERA_MOVEMENT_GROUPS, cameraMovementText } from './cameraMovementOptions'
@@ -22,16 +22,24 @@ export function CameraMovementPicker({ value, custom, onChange, onCustomChange }
 
   const text = cameraMovementText(value, custom) || (value.includes(CAMERA_MOVEMENT_CUSTOM) ? '自訂' : '')
 
-  useLayoutEffect(() => {
-    if (!open || !btnRef.current) return
-    const r = btnRef.current.getBoundingClientRect()
+  /** 依按鈕位置放置清單（下方空間不夠就放上方）；按鈕已捲出畫面則回傳 false */
+  const place = useCallback((): boolean => {
+    const btn = btnRef.current
+    if (!btn) return false
+    const r = btn.getBoundingClientRect()
+    if (r.bottom < 0 || r.top > window.innerHeight) return false
     const below = window.innerHeight - r.bottom - 12
     const above = r.top - 12
     const width = 280
     const left = Math.max(8, Math.min(r.left, window.innerWidth - width - 8))
     if (below >= 260 || below >= above) setPos({ left, top: r.bottom + 4, maxHeight: below })
     else setPos({ left, top: Math.max(8, r.top - 4 - Math.min(above, 420)), maxHeight: Math.min(above, 420) })
-  }, [open])
+    return true
+  }, [])
+
+  useLayoutEffect(() => {
+    if (open) place()
+  }, [open, place])
 
   useEffect(() => {
     if (!open) return
@@ -43,19 +51,22 @@ export function CameraMovementPicker({ value, custom, onChange, onCustomChange }
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpen(false)
     }
+    // 頁面捲動時清單跟著欄位移動（例如新增場次後的自動捲動），欄位捲出畫面才收起來
     const onScroll = (e: Event) => {
       if (popRef.current?.contains(e.target as Node)) return
-      setOpen(false)
+      if (!place()) setOpen(false)
     }
     window.addEventListener('mousedown', onDown)
     window.addEventListener('keydown', onKey)
     window.addEventListener('scroll', onScroll, true)
+    window.addEventListener('resize', onScroll)
     return () => {
       window.removeEventListener('mousedown', onDown)
       window.removeEventListener('keydown', onKey)
       window.removeEventListener('scroll', onScroll, true)
+      window.removeEventListener('resize', onScroll)
     }
-  }, [open])
+  }, [open, place])
 
   const toggle = (v: string) => onChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v])
 
