@@ -102,13 +102,26 @@ function printAndWait(): Promise<void> {
  * 匯出 PDF：切到預覽畫面、等圖片就緒，開啟瀏覽器列印對話框讓使用者「另存為 PDF」。
  * 有開啟唯讀分享時，尾頁會附上分享頁的 QR code，劇組掃描就能看到最新版。
  */
-export async function exportPdf(): Promise<void> {
+export interface PdfOptions {
+  /** 要輸出的拍攝日 id（依文件中的順序輸出） */
+  dayIds: string[]
+  /** 是否在尾頁附上唯讀分享的 QR code（需已開啟分享） */
+  includeQr: boolean
+}
+
+export async function exportPdf(options: PdfOptions): Promise<void> {
   const s = useSchedStore.getState()
+  const dayIds = s.doc.days.filter((d) => options.dayIds.includes(d.id)).map((d) => d.id)
+  if (dayIds.length === 0) {
+    s.showToast('error', '請至少選擇一天')
+    return
+  }
   const prevView = s.view
+  s.setPrintDayIds(dayIds)
   s.setView('preview')
   s.setShareQr(null)
 
-  if (s.shareToken) {
+  if (options.includeQr && s.shareToken) {
     try {
       s.setShareQr(await QRCode.toDataURL(shareUrl(s.shareToken), { width: 512, margin: 1 }))
       await waitForQr()
@@ -118,17 +131,19 @@ export async function exportPdf(): Promise<void> {
     }
   }
 
-  await prefetchAssetUrls(Object.values(s.doc.assets))
-  await waitForPrintAssets(await waitForPrintRoot())
+  try {
+    await prefetchAssetUrls(Object.values(s.doc.assets))
+    await waitForPrintAssets(await waitForPrintRoot())
 
-  // 瀏覽器「另存為 PDF」預設用頁面標題當檔名
-  const prevTitle = document.title
-  document.title = safeName(s.doc.project.projectName, '通告表')
-  await printAndWait()
-  document.title = prevTitle
-
-  const after = useSchedStore.getState()
-  after.setShareQr(null)
-  after.setView(prevView)
-  if (!s.shareToken) after.showToast('info', '提示：開啟「共用 → 唯讀分享」後，PDF 尾頁會附上手機掃描用的 QR code')
+    // 瀏覽器「另存為 PDF」預設用頁面標題當檔名
+    const prevTitle = document.title
+    document.title = safeName(s.doc.project.projectName, '通告表')
+    await printAndWait()
+    document.title = prevTitle
+  } finally {
+    const after = useSchedStore.getState()
+    after.setShareQr(null)
+    after.setPrintDayIds(null)
+    after.setView(prevView)
+  }
 }

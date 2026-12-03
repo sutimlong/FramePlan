@@ -7,12 +7,16 @@ import { Coffee, Film, Plus } from 'lucide-react'
 import { useCurrentDay, useProjectStore } from '@/store/useProjectStore'
 import { Card } from '../common/Fields'
 import { RundownRow } from './RundownRow'
+import { scrollToRundownItem } from './scrollToItem'
 
 export function RundownList() {
   const rundown = useCurrentDay().rundown
   const move = useProjectStore((s) => s.moveRundownItem)
-  const addScene = useProjectStore((s) => s.addScene)
-  const addBreak = useProjectStore((s) => s.addBreak)
+  const storeAddScene = useProjectStore((s) => s.addScene)
+  const storeAddBreak = useProjectStore((s) => s.addBreak)
+  // 加在最後，並捲到新的那一列，不用自己往下找
+  const addScene = () => scrollToRundownItem(storeAddScene())
+  const addBreak = () => scrollToRundownItem(storeAddBreak())
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -62,7 +66,7 @@ export function RundownList() {
           </span>
         }
       >
-        {rundown.length === 0 && <p className="empty">這一天尚未排入任何場次，請按「新增場次」。</p>}
+        {rundown.length === 0 && <p className="empty">這一天尚未排入任何場次，請按「新增場次」。之後可以把滑鼠移到兩列之間，直接在中間插入。</p>}
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
           <SortableContext items={rundown.map((r) => r.id)} strategy={verticalListSortingStrategy}>
             <div className="rundown-list">

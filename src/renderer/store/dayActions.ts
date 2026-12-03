@@ -7,6 +7,15 @@ import type { GetState, ProjectState, SetState } from './types'
 export const selectCurrentDay = (s: Pick<ProjectState, 'doc' | 'currentDayId'>): ShootDay =>
   s.doc.days.find((d) => d.id === s.currentDayId) ?? s.doc.days[0]
 
+/** afterId 那一列的下一個位置；找不到或省略則為最後 */
+function insertIndex(rundown: RundownItem[], afterId: string | undefined): number {
+  if (!afterId) return rundown.length
+  const i = rundown.findIndex((r) => r.id === afterId)
+  return i < 0 ? rundown.length : i + 1
+}
+
+const insertAt = <T,>(arr: T[], at: number, item: T): T[] => [...arr.slice(0, at), item, ...arr.slice(at)]
+
 export type DayActions = Pick<
   ProjectState,
   | 'setProject'
@@ -53,17 +62,21 @@ export function createDayActions(
     sortDays: () =>
       patch((d) => ({ ...d, days: [...d.days].sort((a, b) => a.date.localeCompare(b.date)) })),
 
-    addScene: () =>
+    addScene: (afterId) => {
+      const id = uid()
       patchDay((day) => {
+        const at = insertIndex(day.rundown, afterId)
         const scenes = day.rundown.filter((r): r is SceneItem => r.kind === 'scene')
-        const last = scenes[scenes.length - 1]
+        // 插在中間時，沿用上方最近一場的內/外景、日/夜、地點；加在最後則沿用最後一場
+        const above = day.rundown.slice(0, at).filter((r): r is SceneItem => r.kind === 'scene')
+        const last = above[above.length - 1] ?? scenes[scenes.length - 1]
         const item: SceneItem = {
-          id: uid(),
+          id,
           kind: 'scene',
           time: '',
-          sceneNumber: String(scenes.length + 1),
+          sceneNumber: afterId ? '' : String(scenes.length + 1),
           shotNumber: '',
-          cameraMovement: '',
+          cameraMovement: [],
           customCameraMovement: '',
           intExt: last?.intExt ?? 'INT',
           dayNight: last?.dayNight ?? 'D',
@@ -77,13 +90,18 @@ export function createDayActions(
           deptNotes: {},
           storyboardAssetIds: [],
         }
-        return { ...day, rundown: [...day.rundown, item] }
-      }),
-    addBreak: () =>
+        return { ...day, rundown: insertAt(day.rundown, at, item) }
+      })
+      return id
+    },
+    addBreak: (afterId) => {
+      const id = uid()
       patchDay((day) => {
-        const item: BreakItem = { id: uid(), kind: 'break', time: '', label: '午餐', durationMin: 60 }
-        return { ...day, rundown: [...day.rundown, item] }
-      }),
+        const item: BreakItem = { id, kind: 'break', time: '', label: '午餐', durationMin: 60 }
+        return { ...day, rundown: insertAt(day.rundown, insertIndex(day.rundown, afterId), item) }
+      })
+      return id
+    },
     updateRundownItem: (id, p) =>
       patchDay((day) => {
         const prev = day.rundown.find((r) => r.id === id)

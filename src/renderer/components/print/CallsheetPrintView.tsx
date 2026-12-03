@@ -7,8 +7,14 @@ export function CallsheetPrintView() {
   const scope = useProjectStore((s) => s.printScope)
   const current = useProjectStore(selectCurrentDay)
   const shareQr = useProjectStore((s) => s.shareQr)
+  const printDayIds = useProjectStore((s) => s.printDayIds)
 
-  const list = scope === 'all' ? doc.days : [current]
+  // 匯出 PDF 時以勾選的天數為準；平常預覽依「目前這天／全部天數」
+  const list = printDayIds
+    ? doc.days.filter((d) => printDayIds.includes(d.id))
+    : scope === 'all'
+      ? doc.days
+      : [current]
 
   return (
     <div id="print-root" className="print-root">

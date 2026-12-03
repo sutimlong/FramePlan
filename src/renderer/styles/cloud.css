@@ -151,3 +151,28 @@
 
 /* 分鏡圖取得網址前的佔位 */
 .asset-pending { display: inline-block; width: 48px; height: 32px; border-radius: 4px; background: #ebebe6; }
+
+/* ── 匯出 PDF 視窗 ── */
+.pdf-dialog { width: min(460px, calc(100vw - 32px)); }
+.pdf-body { display: flex; flex-direction: column; gap: 12px; }
+.pdf-days-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pdf-quick { display: flex; gap: 12px; font-size: 12px; }
+.pdf-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px; max-height: 260px; overflow-y: auto; }
+.pdf-day { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; cursor: pointer; font-size: 13px; }
+.pdf-day.on { border-color: var(--accent); background: #f7f5ee; }
+.pdf-day input, .pdf-qr input { width: auto; }
+.pdf-qr { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; font-size: 13px; }
+.pdf-qr.disabled { cursor: default; color: var(--muted); }
+.pdf-qr-note { display: block; font-size: 12px; }
+.pdf-tip { font-size: 12px; margin: 0; }
+
+/* ── 共同編輯：誰在哪裡 ── */
+.collaborators { gap: 6px; align-items: center; }
+.collab-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); font-weight: 400; }
+.collab-chip .avatar { margin-left: 0; }
+.collab-where { white-space: nowrap; max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+.presence-dots { display: inline-flex; margin-left: auto; padding-left: 6px; }
+.presence-dots .avatar:first-child { margin-left: 0; }
+.avatar.small { width: 16px; height: 16px; font-size: 8px; margin-left: -4px; border-width: 1px; }
+.auth-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.auth-hint { font-size: 11px; color: var(--danger); }

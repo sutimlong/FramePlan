@@ -4,14 +4,15 @@ import type { DraggableAttributes, DraggableSyntheticListeners } from '@dnd-kit/
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { motion } from 'framer-motion'
-import { GripVertical, Trash2 } from 'lucide-react'
+import { Coffee, Film, GripVertical, Plus, Trash2 } from 'lucide-react'
 import { SCENE_DEPT_NOTE_KEYS, SCENE_DEPT_NOTE_LABELS } from '@shared/schema'
 import type { RundownItem } from '@shared/schema'
 import { sceneRemarkOn, toggleSceneDeptNote, toggleSceneRemark } from '@/lib/utils'
 import { useProjectStore as useSchedStore } from '@/store/useProjectStore'
 import { SelectField, TextField, TimeField } from '../common/Fields'
 import { SlateEditor } from '../editor/SlateEditor'
-import { CAMERA_MOVEMENT_CUSTOM, CAMERA_MOVEMENT_GROUPS } from './cameraMovementOptions'
+import { CameraMovementPicker } from './CameraMovementPicker'
+import { scrollToRundownItem } from './scrollToItem'
 import { StoryboardPicker } from './StoryboardPicker'
 
 const INT_EXT = [
@@ -52,16 +53,40 @@ export function RundownRow({ item }: { item: RundownItem }) {
   }
 
   return (
-    <div ref={setNodeRef} style={style} className={`rundown-item${isDragging ? ' dragging' : ''}`}>
+    <div
+      ref={setNodeRef}
+      className={`rundown-item${isDragging ? ' dragging' : ''}`}
+      style={style}
+      data-item-id={item.id}
+    >
       <RundownRowBody
         item={item}
         attributes={attributes}
         listeners={listeners}
         setActivatorNodeRef={setActivatorNodeRef}
       />
+      {!isDragging && <InsertBar afterId={item.id} />}
     </div>
   )
 }
+
+/** 列與列之間的插入列：滑鼠移過去才顯示，按下後新的一列直接出現在這一列下方 */
+const InsertBar = memo(function InsertBar({ afterId }: { afterId: string }) {
+  const addScene = useSchedStore((s) => s.addScene)
+  const addBreak = useSchedStore((s) => s.addBreak)
+  return (
+    <div className="insert-bar">
+      <span className="insert-line" />
+      <button type="button" className="insert-btn" onClick={() => scrollToRundownItem(addScene(afterId))}>
+        <Plus size={12} /> <Film size={12} /> 在下方插入場次
+      </button>
+      <button type="button" className="insert-btn" onClick={() => scrollToRundownItem(addBreak(afterId))}>
+        <Plus size={12} /> <Coffee size={12} /> 插入休息
+      </button>
+      <span className="insert-line" />
+    </div>
+  )
+})
 
 /**
  * 列的內容（含動畫層）。
@@ -144,21 +169,12 @@ const RundownRowBody = memo(function RundownRowBody({
           <TimeField label="結束" compact value={item.endTime ?? ''} onChange={(v) => update(item.id, { endTime: v })} />
           <TextField label="場次" className="w-md" value={item.sceneNumber} onChange={(v) => update(item.id, { sceneNumber: v })} />
           <TextField label="鏡號" className="w-md" value={item.shotNumber} onChange={(v) => update(item.id, { shotNumber: v })} />
-          <SelectField
-            label="鏡頭運動"
-            className="w-lg"
+          <CameraMovementPicker
             value={item.cameraMovement}
-            placeholder="-"
-            groups={CAMERA_MOVEMENT_GROUPS}
+            custom={item.customCameraMovement ?? ''}
             onChange={(v) => update(item.id, { cameraMovement: v })}
+            onCustomChange={(v) => update(item.id, { customCameraMovement: v })}
           />
-          {item.cameraMovement === CAMERA_MOVEMENT_CUSTOM && (
-            <TextField
-              label="自訂鏡頭運動"
-              value={item.customCameraMovement ?? ''}
-              onChange={(v) => update(item.id, { customCameraMovement: v })}
-            />
-          )}
           <SelectField label="內/外景" className="w-sm" value={item.intExt} options={INT_EXT} onChange={(v) => update(item.id, { intExt: v })} />
           <SelectField label="日/夜" className="w-xs" value={item.dayNight} options={DAY_NIGHT} onChange={(v) => update(item.id, { dayNight: v })} />
         </div>

@@ -31,6 +31,12 @@ export function ProjectsPage({ email, userId }: { email: string; userId: string 
 
   useEffect(() => {
     void refresh()
+    // 切回這個分頁時重新整理：別人剛把你加進專案，不用手動重新載入
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void refresh()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
   }, [refresh])
 
   const run = async (label: string, fn: () => Promise<void>) => {

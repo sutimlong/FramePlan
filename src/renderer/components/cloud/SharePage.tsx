@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react'
 import { Loader2, Printer } from 'lucide-react'
 import { getAppName } from '@/lib/appInfo'
 import { openSharedProject } from '@/lib/cloud'
-import { exportPdf } from '@/lib/fileActions'
 import { errorText } from '@/lib/supabase'
 import { useProjectStore } from '@/store/useProjectStore'
+import { PdfExportDialog, openPdfDialog } from '../print/PdfExportDialog'
 import { CallsheetPrintView } from '../print/CallsheetPrintView'
 
 /** 唯讀分享頁（/s/:token）：不用登入，顯示全部拍攝日的通告表 */
@@ -55,13 +55,14 @@ export function SharePage({ token }: { token: string }) {
       <div className="share-bar">
         <strong>{name || '通告表'}</strong>
         <span className="muted">唯讀・{getAppName()}</span>
-        <button className="btn small" onClick={() => void exportPdf()}>
+        <button className="btn small" onClick={openPdfDialog}>
           <Printer size={13} /> 列印／存成 PDF
         </button>
       </div>
       <div className="preview-wrap">
         <CallsheetPrintView />
       </div>
+      <PdfExportDialog />
     </div>
   )
 }

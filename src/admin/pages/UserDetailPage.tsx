@@ -117,6 +117,18 @@ export function UserDetailPage({ id }: { id: string }) {
       <section className="card">
         <div className="card-body adm-info">
           <div>
+            <span className="muted">姓名</span>
+            {user.profile?.full_name || '—'}
+          </div>
+          <div>
+            <span className="muted">電話</span>
+            {user.profile?.phone || '—'}
+          </div>
+          <div>
+            <span className="muted">所在地</span>
+            {[user.profile?.country, user.profile?.city].filter(Boolean).join(' ') || '—'}
+          </div>
+          <div>
             <span className="muted">使用者 ID</span>
             <code>{user.id}</code>
           </div>

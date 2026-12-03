@@ -58,10 +58,13 @@ export interface ProjectState {
   toast: { kind: 'info' | 'error' | 'progress'; text: string } | null
   /** 匯出 PDF 時自動產生的分享 QR code（data URL）；null 表示不顯示 QR 尾頁 */
   shareQr: string | null
+  /** 匯出 PDF 時勾選的拍攝日；null 表示依 printScope 顯示 */
+  printDayIds: string[] | null
 
   setView: (v: ViewKey) => void
   setPrintScope: (s: PrintScope) => void
   setShareQr: (dataUrl: string | null) => void
+  setPrintDayIds: (ids: string[] | null) => void
   showToast: (kind: 'info' | 'error' | 'progress', text: string) => void
   clearToast: () => void
   setCurrentDay: (id: string) => void
@@ -69,6 +72,11 @@ export interface ProjectState {
   loadDocument: (doc: SchedDocument, source: LoadSource, keepPosition?: boolean) => void
   /** 存檔成功：savedDoc 是送出的那份文件，存檔期間又有新編輯時仍保持 dirty */
   markSaved: (version: number, savedDoc: SchedDocument) => void
+  /**
+   * 套用其他成員的更新（或與自己變更合併後的結果），不重新掛載畫面，正在輸入的欄位不受影響。
+   * dirty 為 true 表示合併結果含有自己尚未存檔的變更。
+   */
+  applyRemote: (doc: SchedDocument, version: number, dirty: boolean) => void
   setCloudState: (p: Partial<Pick<ProjectState, 'saving' | 'conflict' | 'shareToken' | 'version'>>) => void
   patch: (fn: (d: SchedDocument) => SchedDocument) => void
   patchDay: (fn: (day: ShootDay) => ShootDay) => void
@@ -79,8 +87,10 @@ export interface ProjectState {
   removeDay: (id: string) => void
   sortDays: () => void
 
-  addScene: () => void
-  addBreak: () => void
+  /** 新增場次；afterId 指定插在哪一列下方（省略則加在最後）。回傳新列的 id */
+  addScene: (afterId?: string) => string
+  /** 新增換景／休息；afterId 同上。回傳新列的 id */
+  addBreak: (afterId?: string) => string
   updateRundownItem: (id: string, p: Partial<SceneItem> | Partial<BreakItem>) => void
   removeRundownItem: (id: string) => void
   moveRundownItem: (from: number, to: number) => void

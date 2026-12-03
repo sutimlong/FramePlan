@@ -2,7 +2,6 @@ import { useEffect } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Loader2, Printer } from 'lucide-react'
 import { useProjectStore } from '@/store/useProjectStore'
-import { exportPdf } from '@/lib/fileActions'
 import { saveNow } from '@/lib/cloud'
 import { ConflictDialog } from './components/cloud/ConflictDialog'
 import { Sidebar } from './components/layout/Sidebar'
@@ -17,6 +16,7 @@ import { CastDayCalls } from './components/cast/CastDayCalls'
 import { CrewManager } from './components/crew/CrewManager'
 import { TransportView } from './components/transport/TransportView'
 import { CallsheetPrintView } from './components/print/CallsheetPrintView'
+import { PdfExportDialog, openPdfDialog } from './components/print/PdfExportDialog'
 
 function CastPage() {
   return (
@@ -87,11 +87,24 @@ export default function AppShell() {
         void saveNow()
       } else if (key === 'p') {
         e.preventDefault()
-        void exportPdf()
+        openPdfDialog()
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  // 照片沒拖進分鏡區、掉在頁面其他地方時，不要讓瀏覽器直接打開圖片而離開編輯器
+  useEffect(() => {
+    const block = (e: DragEvent) => {
+      if (e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')) e.preventDefault()
+    }
+    window.addEventListener('dragover', block)
+    window.addEventListener('drop', block)
+    return () => {
+      window.removeEventListener('dragover', block)
+      window.removeEventListener('drop', block)
+    }
   }, [])
 
   useEffect(() => {
@@ -141,6 +154,7 @@ export default function AppShell() {
         )}
       </AnimatePresence>
       <ConflictDialog />
+      <PdfExportDialog />
     </div>
   )
 }

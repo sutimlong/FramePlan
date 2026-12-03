@@ -21,7 +21,14 @@ export function UsersPage() {
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase()
     const test = FILTERS.find((f) => f.key === filter)!.test
-    return (data ?? []).filter((u) => test(u) && (!q || u.email.toLowerCase().includes(q)))
+    return (data ?? []).filter(
+      (u) =>
+        test(u) &&
+        (!q ||
+          u.email.toLowerCase().includes(q) ||
+          (u.profile?.full_name ?? '').toLowerCase().includes(q) ||
+          (u.profile?.phone ?? '').includes(q)),
+    )
   }, [data, query, filter])
 
   return (
@@ -33,7 +40,7 @@ export function UsersPage() {
         </button>
       </div>
       <div className="adm-filters">
-        <input placeholder="搜尋 Email" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <input placeholder="搜尋姓名、Email 或電話" value={query} onChange={(e) => setQuery(e.target.value)} />
         {FILTERS.map((f) => (
           <button key={f.key} className={`chip ${filter === f.key ? 'on' : ''}`} onClick={() => setFilter(f.key)}>
             {f.label}
@@ -48,6 +55,7 @@ export function UsersPage() {
           <table className="adm-table">
             <thead>
               <tr>
+                <th>姓名</th>
                 <th>Email</th>
                 <th>狀態</th>
                 <th>註冊時間</th>
@@ -60,6 +68,7 @@ export function UsersPage() {
             <tbody>
               {rows.map((u) => (
                 <tr key={u.id} className="clickable" onClick={() => go(`/users/${u.id}`)}>
+                  <td>{u.profile?.full_name || <span className="muted">—</span>}</td>
                   <td>
                     {u.email}
                     {u.is_admin && <span className="tag adm-tag">管理員</span>}
@@ -78,7 +87,7 @@ export function UsersPage() {
               ))}
               {rows.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="muted adm-empty">
+                  <td colSpan={8} className="muted adm-empty">
                     沒有符合條件的使用者
                   </td>
                 </tr>

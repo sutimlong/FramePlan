@@ -39,7 +39,10 @@ const scene = z.object({
   endTime: optStr,
   sceneNumber: str,
   shotNumber: str,
-  cameraMovement: str,
+  // 舊版為單選字串，讀入時轉成陣列
+  cameraMovement: z
+    .preprocess((v) => (typeof v === 'string' ? (v ? [v] : []) : v), z.array(z.string()))
+    .catch([]),
   customCameraMovement: optStr,
   intExt: z.enum(['INT', 'EXT', 'INT/EXT']).catch('INT'),
   dayNight: z.enum(['D', 'N', 'DAWN', 'DUSK']).catch('D'),

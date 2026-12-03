@@ -41,10 +41,12 @@ export const useProjectStore = create<ProjectState>((set, get) => {
     printScope: 'day',
     toast: null,
     shareQr: null,
+    printDayIds: null,
 
     setView: (view) => set({ view }),
     setPrintScope: (printScope) => set({ printScope }),
     setShareQr: (shareQr) => set({ shareQr }),
+    setPrintDayIds: (printDayIds) => set({ printDayIds }),
     showToast: (kind, text) => set({ toast: { kind, text } }),
     clearToast: () => set({ toast: null }),
     setCurrentDay: (id) => set({ currentDayId: id }),
@@ -65,6 +67,14 @@ export const useProjectStore = create<ProjectState>((set, get) => {
       })),
     markSaved: (version, savedDoc) =>
       set((s) => ({ version, dirty: s.doc !== savedDoc, conflict: false })),
+    applyRemote: (doc, version, dirty) =>
+      set((s) => ({
+        doc,
+        version,
+        dirty,
+        conflict: false,
+        currentDayId: doc.days.some((d) => d.id === s.currentDayId) ? s.currentDayId : doc.days[0].id,
+      })),
     setCloudState: (p) => set(p),
     patch,
     patchDay,

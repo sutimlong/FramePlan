@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { AlertTriangle, ArrowLeft, Check, Download, FileText, Loader2, Share2 } from 'lucide-react'
-import { saveNow, useCollaborators } from '@/lib/cloud'
-import { exportPdf, exportSchedFile } from '@/lib/fileActions'
+import { saveNow, useCollaborators, type Collaborator } from '@/lib/cloud'
+import { exportSchedFile } from '@/lib/fileActions'
 import { navigate } from '@/lib/router'
 import { useProjectStore } from '@/store/useProjectStore'
 import { ShareDialog } from '../cloud/ShareDialog'
+import { openPdfDialog } from '../print/PdfExportDialog'
+import { Avatar, SHARED_VIEWS, VIEW_LABELS } from './PresenceDots'
 
 /** 存檔狀態：自動存檔，這裡只顯示目前進度 */
 function SaveStatus() {
@@ -36,18 +38,30 @@ function SaveStatus() {
   )
 }
 
-/** 同時開著這個專案的其他成員（取 Email 第一個字當頭像） */
+/** 同時開著這個專案的其他成員；滑鼠移上去可看到每個人正在哪一天、哪個畫面 */
 function Collaborators() {
   const online = useCollaborators((s) => s.online)
+  const days = useProjectStore((s) => s.doc.days)
   if (online.length === 0) return null
+  const where = (c: Collaborator) => {
+    const view = c.view ? (VIEW_LABELS[c.view] ?? '') : ''
+    const i = days.findIndex((d) => d.id === c.dayId)
+    const day = c.view && !SHARED_VIEWS.has(c.view) && i >= 0 ? `第 ${i + 1} 天・` : ''
+    return view ? `${day}${view}` : '開啟中'
+  }
   return (
-    <div className="collaborators" title={`也在編輯：${online.map((c) => c.email).join('、')}`}>
+    <div className="collaborators">
       {online.slice(0, 4).map((c) => (
-        <span key={c.userId} className="avatar">
-          {(c.email[0] ?? '?').toUpperCase()}
+        <span key={c.userId} className="collab-chip" title={`${c.email}：${where(c)}`}>
+          <Avatar c={c} />
+          <span className="collab-where">{where(c)}</span>
         </span>
       ))}
-      {online.length > 4 && <span className="avatar more">+{online.length - 4}</span>}
+      {online.length > 4 && (
+        <span className="avatar more" title={online.slice(4).map((c) => `${c.email}：${where(c)}`).join('\n')}>
+          +{online.length - 4}
+        </span>
+      )}
     </div>
   )
 }
@@ -79,7 +93,7 @@ export function TopBar() {
         <button className="btn" onClick={() => void exportSchedFile()} title="下載 .sched 檔備份（含分鏡圖）">
           <Download size={15} /> 匯出 .sched
         </button>
-        <button className="btn primary" onClick={() => void exportPdf()} title="⌘P">
+        <button className="btn primary" onClick={openPdfDialog} title="選擇天數後匯出（⌘P）">
           <FileText size={15} /> 匯出 PDF
         </button>
       </div>

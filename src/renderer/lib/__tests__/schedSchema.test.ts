@@ -75,7 +75,7 @@ describe('schedSchema 的容錯（catch 預設值）', () => {
       intExt: 'INT',
       dayNight: 'D',
       sceneNumber: '',
-      cameraMovement: '',
+      cameraMovement: [],
     })
     expect(scene.kind === 'scene' && scene.castIds).toEqual([])
   })
@@ -250,5 +250,33 @@ describe('SceneItem.remarkOn（行程表備註勾選）', () => {
     const res = parse(raw)
     expect(res.success).toBe(true)
     expect(remarkFields(res)).toEqual({ remark: '', remarkOn: false })
+  })
+})
+
+describe('SceneItem.cameraMovement（可複選）', () => {
+  const sceneWith = (cameraMovement: unknown) => {
+    const raw = rawDoc()
+    raw.days[0].rundown = [{ id: 's1', kind: 'scene', cameraMovement }]
+    const res = parse(raw)
+    expect(res.success).toBe(true)
+    if (!res.success) return undefined
+    const item = res.data.days[0].rundown[0]
+    return item.kind === 'scene' ? item.cameraMovement : undefined
+  }
+
+  it('舊檔的單選字串轉成只有一個值的陣列', () => {
+    expect(sceneWith('特寫 (CU)')).toEqual(['特寫 (CU)'])
+  })
+
+  it('舊檔的空字串轉成空陣列', () => {
+    expect(sceneWith('')).toEqual([])
+  })
+
+  it('新格式的陣列原樣保留', () => {
+    expect(sceneWith(['特寫 (CU)', '手持 (Handheld)'])).toEqual(['特寫 (CU)', '手持 (Handheld)'])
+  })
+
+  it('型別錯誤時變成空陣列', () => {
+    expect(sceneWith(42)).toEqual([])
   })
 })

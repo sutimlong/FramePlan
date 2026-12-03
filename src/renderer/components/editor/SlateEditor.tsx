@@ -1,7 +1,7 @@
-import { useCallback, useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { createEditor, Editor, Element as SlateElement, Transforms } from 'slate'
 import type { Descendant } from 'slate'
-import { Editable, Slate, withReact, useSlate } from 'slate-react'
+import { Editable, ReactEditor, Slate, withReact, useSlate } from 'slate-react'
 import type { RenderElementProps, RenderLeafProps } from 'slate-react'
 import { withHistory } from 'slate-history'
 import { Bold, Heading2, Highlighter, Italic, List, ListOrdered, Underline } from 'lucide-react'
@@ -123,13 +123,30 @@ interface Props {
 
 export function SlateEditor({ value, onChange, placeholder, minHeight = 80, compact }: Props) {
   const editor = useMemo(() => withHistory(withReact(createEditor())), [])
+  /** 編輯器最後一次送出／收到的內容，用來分辨外部（其他成員）的更新 */
+  const lastValue = useRef<RichText>(value)
 
   const onValue = useCallback(
     (v: Descendant[]) => {
-      if (editor.operations.some((op) => op.type !== 'set_selection')) onChange(v)
+      if (editor.operations.some((op) => op.type !== 'set_selection')) {
+        lastValue.current = v as RichText
+        onChange(v)
+      }
     },
     [editor, onChange],
   )
+
+  // 共同編輯：其他成員改了這段文字時同步過來；正在輸入（有焦點）時不打斷，等合併後的下一次更新
+  useEffect(() => {
+    if (value === lastValue.current) return
+    if (ReactEditor.isFocused(editor)) return
+    lastValue.current = value
+    Editor.withoutNormalizing(editor, () => {
+      editor.children = value as Descendant[]
+      editor.selection = null
+    })
+    editor.onChange()
+  }, [value, editor])
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (!(e.metaKey || e.ctrlKey)) return

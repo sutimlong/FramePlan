@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
+import type { DragEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { ImagePlus, Trash2 } from 'lucide-react'
 import type { ImageAsset } from '@shared/schema'
@@ -129,37 +130,79 @@ export function StoryboardPicker({ assetIds, onChange }: Props) {
   // 大圖視窗同理：圖片被移除或切換場次時自動收起來
   const viewerAsset = viewerId && assetIds.includes(viewerId) ? assets[viewerId] : undefined
 
-  const pick = async (file: File | undefined) => {
-    if (!file) return
-    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
-      showToast('error', '僅支援 JPG、PNG、WebP 圖片')
-      return
-    }
-    let asset: ImageAsset
+  const [dragOver, setDragOver] = useState(false)
+  /** dragenter／dragleave 會在子元素間反覆觸發，用計數判斷是否真的離開 */
+  const dragDepth = useRef(0)
+
+  /** 加入一張或多張圖片：逐張縮圖、上傳，全部完成後一次加進這個場次 */
+  const pick = async (files: File[]) => {
+    const images = files.filter((f) => /^image\/(jpeg|png|webp)$/.test(f.type))
+    if (files.length > 0 && images.length < files.length) showToast('error', '僅支援 JPG、PNG、WebP 圖片，其他檔案已略過')
+    if (images.length === 0) return
+    setUploading(true)
+    const added: string[] = []
     try {
-      asset = await fileToAsset(file)
-    } catch {
-      showToast('error', '無法讀取圖片')
-      return
-    }
-    // 上傳到雲端 Storage，文件裡只記路徑（不然每次自動存檔都要上傳整張圖）
-    if (projectId) {
-      setUploading(true)
-      try {
-        asset = await uploadAsset(projectId, asset)
-      } catch (err) {
-        showToast('error', `分鏡圖上傳失敗：${errorText(err)}`)
-        return
-      } finally {
-        setUploading(false)
+      for (const file of images) {
+        let asset: ImageAsset
+        try {
+          asset = await fileToAsset(file)
+        } catch {
+          showToast('error', `無法讀取圖片：${file.name}`)
+          continue
+        }
+        // 上傳到雲端 Storage，文件裡只記路徑（不然每次自動存檔都要上傳整張圖）
+        if (projectId) {
+          try {
+            asset = await uploadAsset(projectId, asset)
+          } catch (err) {
+            showToast('error', `分鏡圖上傳失敗：${errorText(err)}`)
+            continue
+          }
+        }
+        addAsset(asset)
+        added.push(asset.id)
       }
+    } finally {
+      setUploading(false)
     }
-    addAsset(asset)
-    onChange([...assetIds, asset.id])
+    if (added.length === 0) return
+    // 上傳期間場次的分鏡可能被其他操作改過，從 store 取最新的清單再加上去
+    onChange([...latestIds.current, ...added])
+    if (added.length > 1) showToast('info', `已加入 ${added.length} 張分鏡圖`)
+  }
+
+  const latestIds = useRef(assetIds)
+  latestIds.current = assetIds
+
+  const hasFiles = (e: DragEvent) => Array.from(e.dataTransfer.types).includes('Files')
+  const dropProps = {
+    onDragEnter: (e: DragEvent) => {
+      if (!hasFiles(e)) return
+      e.preventDefault()
+      dragDepth.current += 1
+      setDragOver(true)
+    },
+    onDragOver: (e: DragEvent) => {
+      if (!hasFiles(e)) return
+      e.preventDefault()
+      e.dataTransfer.dropEffect = 'copy'
+    },
+    onDragLeave: (e: DragEvent) => {
+      if (!hasFiles(e)) return
+      dragDepth.current = Math.max(0, dragDepth.current - 1)
+      if (dragDepth.current === 0) setDragOver(false)
+    },
+    onDrop: (e: DragEvent) => {
+      if (!hasFiles(e)) return
+      e.preventDefault()
+      dragDepth.current = 0
+      setDragOver(false)
+      if (!uploading) void pick(Array.from(e.dataTransfer.files))
+    },
   }
 
   return (
-    <div className="storyboard">
+    <div className={`storyboard${dragOver ? ' drop-active' : ''}`} {...dropProps}>
       <div className="storyboard-head">
         <span className="field-label">分鏡</span>
         <button
@@ -175,15 +218,21 @@ export function StoryboardPicker({ assetIds, onChange }: Props) {
           ref={inputRef}
           type="file"
           accept="image/jpeg,image/png,image/webp"
+          multiple
           hidden
           onChange={(e) => {
-            void pick(e.target.files?.[0])
+            void pick(Array.from(e.target.files ?? []))
             e.target.value = ''
           }}
         />
+        {uploading ? (
+          <span className="muted storyboard-drop-hint">上傳中…</span>
+        ) : dragOver ? (
+          <span className="storyboard-drop-hint">放開即可加入</span>
+        ) : null}
       </div>
       {assetIds.length === 0 ? (
-        <span className="muted">尚未加入分鏡圖片</span>
+        <span className="muted">尚未加入分鏡圖片（可以直接把照片拖進來，一次多張）</span>
       ) : (
         <div className="storyboard-thumbs">
           {assetIds.map((id) => {

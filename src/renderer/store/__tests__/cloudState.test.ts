@@ -44,3 +44,52 @@ describe('雲端存檔狀態', () => {
     expect(useProjectStore.getState().version).toBe(5)
   })
 })
+
+describe('行程表插入位置', () => {
+  beforeEach(() => {
+    useProjectStore.getState().loadDocument(createEmptyDocument(), source)
+  })
+
+  const ids = () => {
+    const s = useProjectStore.getState()
+    return s.doc.days.find((d) => d.id === s.currentDayId)!.rundown.map((r) => r.id)
+  }
+
+  it('不指定位置時加在最後', () => {
+    const a = useProjectStore.getState().addScene()
+    const b = useProjectStore.getState().addScene()
+    expect(ids()).toEqual([a, b])
+  })
+
+  it('指定 afterId 時插在那一列的下方', () => {
+    const a = useProjectStore.getState().addScene()
+    const b = useProjectStore.getState().addScene()
+    const c = useProjectStore.getState().addScene(a)
+    const d = useProjectStore.getState().addBreak(a)
+    expect(ids()).toEqual([a, d, c, b])
+  })
+
+  it('插入的場次沿用上方最近一場的內外景與地點', () => {
+    const a = useProjectStore.getState().addScene()
+    useProjectStore.getState().updateRundownItem(a, { intExt: 'EXT', location: '海邊' })
+    useProjectStore.getState().addScene()
+    const c = useProjectStore.getState().addScene(a)
+    const s = useProjectStore.getState()
+    const item = s.doc.days[0].rundown.find((r) => r.id === c)!
+    expect(item).toMatchObject({ intExt: 'EXT', location: '海邊', cameraMovement: [] })
+  })
+})
+
+describe('套用其他成員的更新', () => {
+  it('不重新掛載畫面，並保留目前的拍攝日', () => {
+    useProjectStore.getState().loadDocument(createEmptyDocument(), source)
+    const before = useProjectStore.getState()
+    const remote = { ...before.doc, project: { ...before.doc.project, projectName: '對方改的' } }
+    before.applyRemote(remote, 9, false)
+    const after = useProjectStore.getState()
+    expect(after.loadCount).toBe(before.loadCount)
+    expect(after.version).toBe(9)
+    expect(after.doc.project.projectName).toBe('對方改的')
+    expect(after.currentDayId).toBe(before.currentDayId)
+  })
+})

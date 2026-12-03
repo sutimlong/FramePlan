@@ -162,7 +162,8 @@ export interface SceneItem {
   endTime?: TimeString
   sceneNumber: string
   shotNumber: string
-  cameraMovement: string
+  /** 鏡頭運動（可複選）；含 CAMERA_MOVEMENT_CUSTOM 時另以 customCameraMovement 填寫自訂文字 */
+  cameraMovement: string[]
   /** 「鏡頭運動」選擇「自訂」時的使用者輸入文字 */
   customCameraMovement?: string
   intExt: IntExt

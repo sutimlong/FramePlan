@@ -12,7 +12,7 @@ const scene = (over: Partial<SceneItem> = {}): SceneItem => ({
   time: '08:00',
   sceneNumber: '1',
   shotNumber: '1A',
-  cameraMovement: '',
+  cameraMovement: [],
   intExt: 'INT',
   dayNight: 'D',
   setName: '',

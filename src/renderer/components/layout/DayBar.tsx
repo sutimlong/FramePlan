@@ -3,6 +3,7 @@ import { ArrowDownAZ, Copy, Plus, Trash2 } from 'lucide-react'
 import { confirmAction } from '@/lib/confirm'
 import { formatDateShort } from '@/lib/utils'
 import { useProjectStore } from '@/store/useProjectStore'
+import { PresenceDots, SHARED_VIEWS } from './PresenceDots'
 
 export function DayBar() {
   const days = useProjectStore((s) => s.doc.days)
@@ -40,6 +41,7 @@ export function DayBar() {
           >
             <span className="day-no">第 {i + 1} 天</span>
             <span className="day-date">{formatDateShort(d.date)}</span>
+            <PresenceDots match={(c) => c.dayId === d.id && !!c.view && !SHARED_VIEWS.has(c.view)} />
             {d.id === current.id && <motion.span layoutId="day-underline" className="day-underline" />}
           </button>
         ))}

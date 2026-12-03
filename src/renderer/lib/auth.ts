@@ -25,7 +25,6 @@ export function useAuth(): AuthState & { finishRecovery: () => void } {
         session,
         recovering: event === 'PASSWORD_RECOVERY' ? true : event === 'SIGNED_OUT' ? false : s.recovering,
       }))
-      if (event === 'SIGNED_IN') void supabase.rpc('accept_pending_invites')
     })
     return () => {
       cancelled = true

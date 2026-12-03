@@ -6,6 +6,7 @@ import { getAppName } from '@/lib/appInfo'
 import { APP_VERSION } from '@/lib/defaults'
 import { cx } from '@/lib/utils'
 import { navigate } from '@/lib/router'
+import { PresenceDots } from './PresenceDots'
 
 const ITEMS: Array<{ key: ViewKey; label: string; icon: ReactNode }> = [
   { key: 'project', label: '專案設定', icon: <Info size={17} /> },
@@ -29,6 +30,7 @@ export function Sidebar() {
         <button key={i.key} className={cx('nav-item', view === i.key && 'active')} onClick={() => setView(i.key)}>
           {i.icon}
           {i.label}
+          <PresenceDots match={(c) => c.view === i.key} />
         </button>
       ))}
       <button 
@@ -37,6 +39,7 @@ export function Sidebar() {
       >
         <Eye size={17} />
         通告表預覽
+        <PresenceDots match={(c) => c.view === 'preview'} />
       </button>
       {/* 版本號固定顯示在左下角；來源與 package.json 的 version 同步 */}
       <div className="app-version">版本 {APP_VERSION}</div>

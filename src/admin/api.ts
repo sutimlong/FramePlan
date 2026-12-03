@@ -32,6 +32,13 @@ export interface AdminUser {
   member_projects: number
   doc_bytes: number
   storage_bytes: number
+  /** 註冊時填寫的資料；舊帳號或尚未執行 migration 6 時可能是空的 */
+  profile?: {
+    full_name: string | null
+    phone: string | null
+    country: string | null
+    city: string | null
+  } | null
 }
 
 export interface AdminProject {

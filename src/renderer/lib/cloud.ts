@@ -4,6 +4,7 @@ import type { SchedDocument } from '@shared/schema'
 import { useProjectStore } from '@/store/useProjectStore'
 import { removeProjectAssets, uploadDocAssets } from './assets'
 import { createEmptyDocument } from './defaults'
+import { mergeDocuments } from './merge'
 import { errorText, supabase } from './supabase'
 import { parseSchedDocument } from './validateSched'
 
@@ -29,6 +30,12 @@ async function currentUserId(): Promise<string> {
 
 export async function listProjects(): Promise<ProjectSummary[]> {
   const uid = await currentUserId()
+  // 先把寄給自己 Email 的邀請轉成成員資格，再讀清單；
+  // 以前只在登入事件時呼叫，和讀清單同時進行，常常清單先回來就看不到剛被邀請的專案。
+  await supabase.rpc('accept_pending_invites').then(
+    () => undefined,
+    () => undefined,
+  )
   const { data, error } = await supabase
     .from('project_members')
     .select('role, projects(id, name, updated_at, share_token)')
@@ -108,6 +115,7 @@ export async function openProject(id: string, keepPosition = false): Promise<voi
   if (!project) throw new Error('找不到這個專案，或你沒有存取權限')
   const parsed = parseSchedDocument(project.doc)
   if (!parsed.ok) throw new Error(parsed.error)
+  baseDoc = parsed.doc
   useProjectStore.getState().loadDocument(
     parsed.doc,
     {
@@ -121,6 +129,44 @@ export async function openProject(id: string, keepPosition = false): Promise<voi
 }
 
 let autosaveTimer: ReturnType<typeof setTimeout> | null = null
+
+/**
+ * 自己和雲端共同的上一版（最後一次載入或存檔成功的內容）。
+ * 其他成員存了新版本時，拿它當基準做三方合併，雙方改不同地方就不會互相覆蓋。
+ */
+let baseDoc: SchedDocument | null = null
+
+async function fetchRemote(projectId: string): Promise<{ doc: SchedDocument; version: number }> {
+  const { data, error } = await supabase.from('projects').select('doc, version').eq('id', projectId).single()
+  if (error) throw error
+  const parsed = parseSchedDocument(data.doc)
+  if (!parsed.ok) throw new Error(parsed.error)
+  return { doc: parsed.doc, version: data.version as number }
+}
+
+/**
+ * 把雲端的新版本併進目前的編輯內容。
+ * 回傳 'applied'：已套用（自己沒有未存的變更、或合併沒有衝突）；
+ * 'conflict'：雙方改了同一個欄位，需要使用者決定；'stale'：專案已切換或版本不是更新的。
+ */
+async function pullRemote(projectId: string, by?: string): Promise<'applied' | 'conflict' | 'stale'> {
+  const remote = await fetchRemote(projectId)
+  // 等待網路期間可能又有編輯，一律以「現在」的狀態合併
+  const s = useProjectStore.getState()
+  if (s.projectId !== projectId || remote.version <= s.version) return 'stale'
+  if (!s.dirty || !baseDoc) {
+    baseDoc = remote.doc
+    s.applyRemote(remote.doc, remote.version, false)
+    if (by) s.showToast('info', `${by} 更新了內容，已同步`)
+    return 'applied'
+  }
+  const { merged, conflicts } = mergeDocuments(baseDoc, s.doc, remote.doc)
+  if (conflicts.length > 0) return 'conflict'
+  baseDoc = remote.doc
+  s.applyRemote(merged, remote.version, true)
+  if (by) s.showToast('info', `已併入 ${by} 的更新`)
+  return 'applied'
+}
 
 function scheduleAutosave(): void {
   if (autosaveTimer) clearTimeout(autosaveTimer)
@@ -156,9 +202,12 @@ export async function saveNow(overwriteVersion?: number): Promise<boolean> {
     if (error) throw error
     const row = (data as Array<{ ok: boolean; version: number }>)[0]
     if (!row?.ok) {
-      useProjectStore.getState().setCloudState({ conflict: true })
+      // 其他成員先存了：先試著自動合併，合併成功就再存一次（finally 會排程），有衝突才請使用者決定
+      const res = await pullRemote(s.projectId).catch(() => 'conflict' as const)
+      if (res !== 'applied') useProjectStore.getState().setCloudState({ conflict: true })
       return false
     }
+    baseDoc = docToSave
     useProjectStore.getState().markSaved(row.version, docToSave)
     void broadcastSaved(row.version)
     return true
@@ -207,10 +256,21 @@ export function startAutosave(): () => void {
 export interface Collaborator {
   userId: string
   email: string
+  /** 對方目前看的畫面與拍攝日（由 presence 即時更新） */
+  view?: string
+  dayId?: string
 }
 
 /** 同時開著這個專案的其他成員（不含自己） */
 export const useCollaborators = create<{ online: Collaborator[] }>(() => ({ online: [] }))
+
+/** 每位成員固定的頭像顏色 */
+const AVATAR_COLORS = ['#4a6fa5', '#c0663b', '#3a7d44', '#8a4fa0', '#b5892e', '#2f8a8a', '#a04a5c']
+export function collaboratorColor(userId: string): string {
+  let h = 0
+  for (const ch of userId) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  return AVATAR_COLORS[h % AVATAR_COLORS.length]
+}
 
 let channel: RealtimeChannel | null = null
 let selfEmail = ''
@@ -219,12 +279,18 @@ async function broadcastSaved(version: number): Promise<void> {
   await channel?.send({ type: 'broadcast', event: 'saved', payload: { version, by: selfEmail } })
 }
 
+interface PresenceMeta {
+  email: string
+  view?: string
+  dayId?: string
+}
+
 /**
  * 加入專案的即時頻道：
- * - 其他成員存檔時收到通知；自己沒有未存的變更就直接載入最新版，
- *   有未存變更則等自己存檔時由版本號檢查觸發衝突處理。
- * - presence 顯示目前誰也開著這個專案。
- * 頻道只傳「某版本已存檔」的通知，實際資料一律從資料庫讀取，仍受 RLS 保護。
+ * - 其他成員存檔時收到通知，立刻抓最新版：自己沒有未存的變更就直接套用；
+ *   有的話做三方合併（改不同地方會自動合併），只有改到同一個欄位才請使用者決定。
+ * - presence 顯示目前誰也開著這個專案，以及各自在看哪一天、哪個畫面。
+ * 頻道只傳通知與畫面位置，實際資料一律從資料庫讀取，仍受 RLS 保護。
  */
 export async function joinProjectChannel(projectId: string): Promise<() => void> {
   const { data } = await supabase.auth.getSession()
@@ -236,26 +302,47 @@ export async function joinProjectChannel(projectId: string): Promise<() => void>
   ch.on('broadcast', { event: 'saved' }, ({ payload }) => {
     const { version, by } = payload as { version: number; by: string }
     const s = useProjectStore.getState()
-    if (s.projectId !== projectId || version <= s.version) return
-    if (!s.dirty && !s.saving) {
-      void openProject(projectId, true).then(() =>
-        useProjectStore.getState().showToast('info', `${by || '其他成員'} 更新了內容，已載入最新版`),
-      )
-    }
+    if (s.projectId !== projectId || version <= s.version || s.saving || s.conflict) return
+    void pullRemote(projectId, by || '其他成員').catch(() => {
+      // 抓不到最新版時不打擾，等自己存檔時由版本檢查處理
+    })
   })
   ch.on('presence', { event: 'sync' }, () => {
-    const state = ch.presenceState<{ email: string }>()
+    const state = ch.presenceState<PresenceMeta>()
     const online = Object.entries(state)
       .filter(([key]) => key !== user.id)
-      .map(([key, metas]) => ({ userId: key, email: metas[0]?.email ?? '' }))
+      .map(([key, metas]) => {
+        const m = metas[metas.length - 1]
+        return { userId: key, email: m?.email ?? '', view: m?.view, dayId: m?.dayId }
+      })
     useCollaborators.setState({ online })
   })
+
+  // 自己切換畫面或拍攝日時更新 presence（稍微延遲，連續切換只送一次）
+  let trackTimer: ReturnType<typeof setTimeout> | null = null
+  let subscribed = false
+  const track = () => {
+    if (!subscribed) return
+    const s = useProjectStore.getState()
+    void ch.track({ email: selfEmail, view: s.view, dayId: s.currentDayId } satisfies PresenceMeta)
+  }
+  const unsubscribeStore = useProjectStore.subscribe((s, prev) => {
+    if (s.view === prev.view && s.currentDayId === prev.currentDayId) return
+    if (trackTimer) clearTimeout(trackTimer)
+    trackTimer = setTimeout(track, 300)
+  })
+
   ch.subscribe((status) => {
-    if (status === 'SUBSCRIBED') void ch.track({ email: selfEmail })
+    if (status === 'SUBSCRIBED') {
+      subscribed = true
+      track()
+    }
   })
   channel = ch
 
   return () => {
+    unsubscribeStore()
+    if (trackTimer) clearTimeout(trackTimer)
     void supabase.removeChannel(ch)
     if (channel === ch) channel = null
     useCollaborators.setState({ online: [] })
@@ -285,7 +372,11 @@ export async function listMembers(projectId: string): Promise<{ members: MemberI
   }
 }
 
-/** 邀請成員：已註冊直接加入（'added'），未註冊則等對方註冊後自動加入（'invited'） */
+/**
+ * 邀請成員（專案成員都可以邀請）：
+ * 已註冊的 Email 直接加入（'added'）；還沒註冊的先記下來（'invited'），
+ * 對方用同一個 Email 註冊並完成信箱驗證、登入後會自動加入。
+ */
 export async function inviteMember(projectId: string, email: string): Promise<'added' | 'invited'> {
   const { data, error } = await supabase.rpc('invite_member', { p_project_id: projectId, p_email: email })
   if (error) throw error

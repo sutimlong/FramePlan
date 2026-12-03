@@ -177,3 +177,45 @@ mark { background: #fff3a3; }
 .fab-page {
   padding-bottom: 96px;
 }
+
+/* ── 列與列之間的插入列（滑鼠移過去才出現） ── */
+.insert-bar {
+  position: absolute; left: 0; right: 0; bottom: -12px; height: 14px; z-index: 3;
+  display: flex; align-items: center; gap: 6px; opacity: 0; transition: opacity .12s;
+}
+.insert-bar:hover, .insert-bar:focus-within { opacity: 1; }
+.insert-line { flex: 1; height: 2px; background: var(--accent); border-radius: 2px; }
+.insert-btn {
+  display: inline-flex; align-items: center; gap: 3px; border: 1px solid var(--accent); background: #fff;
+  color: var(--accent); border-radius: 999px; padding: 1px 9px; font-size: 11px; cursor: pointer; line-height: 1.4;
+}
+.insert-btn:hover { background: var(--accent); color: #fff; }
+
+/* ── 複選下拉（鏡頭運動） ── */
+.multi-select-btn {
+  font: inherit; display: flex; align-items: center; gap: 4px; width: 100%; padding: 6px 8px;
+  border: 1px solid var(--line); border-radius: 7px; background: #fff; cursor: pointer; text-align: left;
+}
+.multi-select-btn:focus-visible, .multi-select-btn[aria-expanded='true'] { outline: 2px solid #111; outline-offset: -1px; }
+.multi-select-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.multi-select-pop {
+  position: fixed; z-index: 1000; width: 280px; overflow-y: auto; background: #fff; border: 1px solid var(--line);
+  border-radius: 10px; box-shadow: 0 10px 28px rgba(0, 0, 0, .16); padding: 8px; display: flex; flex-direction: column; gap: 8px;
+}
+.multi-select-group { display: flex; flex-direction: column; gap: 1px; }
+.multi-select-group .field-label { padding: 0 6px 2px; }
+.multi-select-opt {
+  display: flex; align-items: center; gap: 8px; border: 0; background: transparent; padding: 5px 6px;
+  border-radius: 6px; cursor: pointer; font: inherit; font-size: 13px; text-align: left;
+}
+.multi-select-opt:hover { background: #f3f1ea; }
+.multi-select-check {
+  width: 16px; height: 16px; flex: none; border: 1px solid var(--line); border-radius: 4px;
+  display: grid; place-items: center; background: #fff;
+}
+.multi-select-opt.on .multi-select-check { background: var(--accent); border-color: var(--accent); color: #fff; }
+.multi-select-clear { align-self: flex-end; font-size: 12px; }
+
+/* ── 分鏡圖拖放上傳 ── */
+.storyboard.drop-active { outline: 2px dashed var(--accent); outline-offset: 2px; border-radius: 8px; background: #f7f5ee; }
+.storyboard-drop-hint { font-size: 12px; }
