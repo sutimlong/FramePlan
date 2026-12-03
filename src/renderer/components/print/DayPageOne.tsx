@@ -75,14 +75,32 @@ export function DayPageOne(ctx: DayCtx) {
               </div>
             )}
             {hasDeptNotes && (
+              /* 備註太長而跨頁時，續頁頂端要有「部門備註（續）」標題：
+                 用表格的 thead，瀏覽器列印時會在每一頁重複表頭；
+                 第一頁的表頭則被絕對定位、疊在最上方的正式標題蓋住，所以只有續頁看得到「（續）」 */
               <div className="cs-dnotes">
-                <h3 className="cs-bar outline">部門備註 DEPARTMENT NOTES</h3>
-                {deptNotes.map((n) => (
-                  <div key={n.id}>
-                    <b>{deptName(n.departmentId)}</b>：
-                    <RichView value={n.content} />
-                  </div>
-                ))}
+                <h3 className="cs-bar outline cs-dnotes-title">部門備註 DEPARTMENT NOTES</h3>
+                <table className="cs-dnotes-table" role="presentation">
+                  <thead aria-hidden="true">
+                    <tr>
+                      <th>
+                        <div className="cs-bar outline">部門備註（續）DEPARTMENT NOTES (CONT.)</div>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {deptNotes.map((n) => (
+                      <tr key={n.id}>
+                        <td>
+                          <div className="cs-dnote">
+                            <b>{deptName(n.departmentId)}</b>：
+                            <RichView value={n.content} />
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             )}
           </div>

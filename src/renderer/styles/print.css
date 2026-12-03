@@ -157,18 +157,38 @@
 .cs-bottom { display: grid; grid-template-columns: 1fr 1.3fr; gap: 6mm; align-items: start; }
 .cs-bar { margin: 0; background: #000; color: #fff; padding: 1.5mm 3mm; font-size: 9.5pt; font-weight: 600; }
 .cs-bar.outline { background: #fff; color: #000; border-bottom: 1px solid #000; font-size: 12pt; font-weight: 400; }
-.cs-extras, .cs-dnotes { border: 0.5mm solid #000; }
+/* 臨演與部門備註太長而跨頁時：
+   - box-decoration-break: clone 讓每一頁的那一段都有完整的外框（預設 slice 會讓第一頁沒有下框、下一頁沒有上框）
+   - 每一組的備註不會從中間被切開，標題列也不會單獨留在上一頁 */
+.cs-extras, .cs-dnotes {
+  border: 0.5mm solid #000;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.cs-extras > p { break-inside: avoid; page-break-inside: avoid; }
+.cs-extras > .cs-bar { break-after: avoid; page-break-after: avoid; }
 /* 只顯示其中一個區塊時，讓它佔滿整列（.cs-bottom 為雙欄 grid） */
 .cs-bottom .cs-extras:only-child,
 .cs-bottom .cs-dnotes:only-child { grid-column: 1 / -1; }
-.cs-extras p, .cs-dnotes p, .cs-dnotes > div { margin: 0; padding: 1.5mm 3mm; }
+.cs-extras p, .cs-dnotes p, .cs-dnote { margin: 0; padding: 1.5mm 3mm; }
+/* 部門備註的續頁標題（見 DayPageOne）：
+   表頭 thead 每一頁都會重複，內容是「部門備註（續）」；
+   正式標題 .cs-dnotes-title 絕對定位在框的最上方、白底蓋住第一頁的表頭，所以第一頁看起來和原本一樣。
+   兩者都只排一行，高度才會一致、完全蓋住 */
+.cs-dnotes { position: relative; }
+.cs-dnotes .cs-bar { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cs-dnotes-title { position: absolute; top: 0; left: 0; right: 0; }
+.cs-dnotes-table { width: 100%; border-collapse: collapse; border-spacing: 0; }
+.cs-dnotes-table thead { display: table-header-group; break-inside: avoid; break-after: avoid; page-break-after: avoid; }
+.cs-dnotes-table th, .cs-dnotes-table td { padding: 0; text-align: left; font-weight: inherit; vertical-align: top; }
+.cs-dnotes-table tr { break-inside: avoid; page-break-inside: avoid; }
 /* 部門備註：組別粗體 +「：」+ 該組備註同段顯示（備註不另起一行）。
    .rich 為 flex 子項並可縮到 0，長備註會在自身上下斷行、續行對齊在備註起始位置 */
-.cs-dnotes > div { display: flex; align-items: baseline; }
-.cs-dnotes > div > b { flex: none; white-space: nowrap; }
-.cs-dnotes > div > .rich { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.cs-dnote { display: flex; align-items: baseline; }
+.cs-dnote > b { flex: none; white-space: nowrap; }
+.cs-dnote > .rich { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 /* 覆寫上方 .cs-dnotes p 的 padding，否則備註段落會被推離組別名稱 */
-.cs-dnotes > div .rich p, .cs-dnotes > div .rich h4 { padding: 0; }
+.cs-dnote .rich p, .cs-dnote .rich h4 { padding: 0; }
 .cs-two { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin-bottom: 4mm; }
 .cs-box { border: 0.5mm solid #000; border-top: 0; padding: 3mm; min-height: 14mm; margin-bottom: 0; }
 .cs-box p { margin: 0 0 1mm; }
