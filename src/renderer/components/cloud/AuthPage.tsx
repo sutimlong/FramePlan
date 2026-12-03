@@ -12,6 +12,7 @@ const MIN_PASSWORD = 8
 function authErrorText(err: unknown): string {
   const msg = errorText(err)
   if (/invalid login credentials/i.test(msg)) return 'Email 或密碼錯誤'
+  if (/banned/i.test(msg)) return '這個帳號已被停用，請聯絡網站管理員'
   if (/email not confirmed/i.test(msg)) return '還沒完成 Email 驗證，請到信箱點驗證連結'
   if (/already registered|already been registered/i.test(msg)) return '這個 Email 已經註冊過，請直接登入'
   if (/rate limit|too many/i.test(msg)) return '操作太頻繁，請稍後再試'

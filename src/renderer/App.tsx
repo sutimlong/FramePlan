@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Loader2 } from 'lucide-react'
-import { useAuth } from '@/lib/auth'
+import { useAuth, useHeartbeat } from '@/lib/auth'
 import { navigate, parseRoute, usePathname } from '@/lib/router'
 import { supabaseConfigured } from '@/lib/supabase'
 import { AuthPage } from './components/cloud/AuthPage'
@@ -12,6 +12,7 @@ import { SharePage } from './components/cloud/SharePage'
 export default function App() {
   const route = parseRoute(usePathname())
   const auth = useAuth()
+  useHeartbeat(auth.session?.user.id)
 
   useEffect(() => {
     if (route.name === 'notFound') navigate('/', { replace: true })

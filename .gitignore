@@ -3,7 +3,7 @@ node_modules/
 
 # 建置產物（由 `npm run build` 產生）
 dist/
-dist-electron/
+dist-admin/
 release/
 
 # macOS 系統檔
