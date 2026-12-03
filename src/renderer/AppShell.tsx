@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Loader2, Printer } from 'lucide-react'
 import { useProjectStore } from '@/store/useProjectStore'
+import { useGeminiStore } from '@/store/useGeminiStore'
 import { exportPdf, newDocument, openFile, saveFile } from '@/lib/fileActions'
 import { APP_VERSION } from '@/lib/defaults'
 import { checkForUpdates, markSkippedVersion, type UpdateInfo } from '@/lib/updateCheck'
 import { UpdateReminder } from './components/UpdateReminder'
+import { GeminiWidget } from './components/gemini/GeminiWidget'
 import { Sidebar } from './components/layout/Sidebar'
 import { TopBar } from './components/layout/TopBar'
 import { DayBar } from './components/layout/DayBar'
@@ -79,7 +81,12 @@ export default function AppShell() {
   const loadCount = useProjectStore((s) => s.loadCount)
   const toast = useProjectStore((s) => s.toast)
   const clearToast = useProjectStore((s) => s.clearToast)
+  const refreshGeminiAuth = useGeminiStore((s) => s.refreshAuth)
   const [update, setUpdate] = useState<UpdateInfo | null>(null)
+
+  useEffect(() => {
+    void refreshGeminiAuth()
+  }, [refreshGeminiAuth])
 
   useEffect(() => {
     const api = window.electronAPI
@@ -182,6 +189,7 @@ export default function AppShell() {
           onClose={() => setUpdate(null)}
         />
       )}
+      <GeminiWidget />
     </div>
   )
 }

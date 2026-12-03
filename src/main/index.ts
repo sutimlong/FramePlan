@@ -6,6 +6,7 @@ import { appState, refreshTitle } from './state'
 import { buildMenu } from './menu'
 import { registerAppIpc } from './ipc/app'
 import { registerFileIpc } from './ipc/file'
+import { registerGeminiIpc } from './ipc/gemini'
 import { registerPdfIpc } from './ipc/pdf'
 import { installBundledFonts } from './fonts'
 
@@ -155,6 +156,7 @@ app.whenReady().then(() => {
   registerFileIpc()
   registerPdfIpc()
   registerAppIpc()
+  registerGeminiIpc()
   buildMenu()
   createWindow()
   app.on('activate', () => {

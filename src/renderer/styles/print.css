@@ -183,7 +183,7 @@
 
 @media print {
   html, body, #root { height: auto !important; background: #fff !important; overflow: visible !important; }
-  .sidebar, .toolbar, .daybar, .preview-bar, .toast, .modal-backdrop, .sb-preview { display: none !important; }
+  .sidebar, .toolbar, .daybar, .preview-bar, .toast, .modal-backdrop, .sb-preview, .gemini-fab, .gemini-panel { display: none !important; }
   /* 覆寫 framer-motion 進場動畫寫在 inline style 的 transform 與 opacity：
      printToPDF 若在動畫途中取值，整份 PDF 會偏淡（甚至接近全白）、內容偏移，
      故列印時以 !important 強制還原（!important 可蓋過 inline 的一般宣告）。 */

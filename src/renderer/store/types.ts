@@ -45,6 +45,8 @@ export interface ProjectState {
   clearToast: () => void
   setCurrentDay: (id: string) => void
   loadDocument: (doc: SchedDocument, filePath: string | null) => void
+  /** 套用整份通告表快照（例如 Gemini 變更確認或復原），保留 filePath 並強制重繪富文字編輯器 */
+  applyDocumentSnapshot: (doc: SchedDocument, currentDayId?: string) => void
   markSaved: (filePath: string) => void
   patch: (fn: (d: SchedDocument) => SchedDocument) => void
   patchDay: (fn: (day: ShootDay) => ShootDay) => void

@@ -22,6 +22,12 @@ export const IPC = {
   checkUpdate: 'app:checkUpdate',
   /** 渲染端 → 主程序：以系統預設瀏覽器開啟外部連結 */
   openExternal: 'app:openExternal',
+  /** AI 製片助手（DeepSeek）設定與對話相關 IPC 通道 */
+  geminiGetAuthState: 'gemini:getAuthState',
+  geminiSignOut: 'gemini:signOut',
+  geminiSaveApiKey: 'gemini:saveApiKey',
+  geminiSetModel: 'gemini:setModel',
+  geminiChat: 'gemini:chat',
 } as const
 
 /** 原生確認對話框的參數（對應 Electron 的 dialog.showMessageBox） */

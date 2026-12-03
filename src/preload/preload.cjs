@@ -17,6 +17,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
   checkUpdate: () => ipcRenderer.invoke('app:checkUpdate'),
   openExternal: (url) => ipcRenderer.invoke('app:openExternal', url),
 
+  geminiGetAuthState: () => ipcRenderer.invoke('gemini:getAuthState'),
+  geminiSignOut: () => ipcRenderer.invoke('gemini:signOut'),
+  geminiSaveApiKey: (key) => ipcRenderer.invoke('gemini:saveApiKey', key),
+  geminiSetModel: (model) => ipcRenderer.invoke('gemini:setModel', model),
+  geminiChat: (req) => ipcRenderer.invoke('gemini:chat', req),
+
   onMenuNew: (cb) => on('menu:new', cb),
   onMenuOpen: (cb) => on('menu:open', cb),
   onMenuSave: (cb) => on('menu:save', cb),

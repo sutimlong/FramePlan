@@ -8,6 +8,13 @@ import type {
   SaveResult,
   UploadResult,
 } from '@shared/ipc-channels'
+import type {
+  GeminiActionResult,
+  GeminiAuthState,
+  GeminiChatRequest,
+  GeminiChatResult,
+  GeminiModelId,
+} from '@shared/gemini-types'
 
 export interface ElectronAPI {
   saveSchedFile(req: SaveRequest): Promise<SaveResult>
@@ -23,6 +30,18 @@ export interface ElectronAPI {
   checkUpdate(): Promise<CheckUpdateResult>
   /** 以系統預設瀏覽器開啟外部連結（僅允許 https://） */
   openExternal(url: string): Promise<void>
+
+  /** 取得 AI 助手（DeepSeek）設定狀態 */
+  geminiGetAuthState(): Promise<GeminiAuthState>
+  /** 清除自訂金鑰並還原為內建預設 DeepSeek 金鑰 */
+  geminiSignOut(): Promise<GeminiActionResult>
+  /** 儲存自訂 DeepSeek API Key */
+  geminiSaveApiKey(apiKey: string): Promise<GeminiActionResult>
+  /** 切換呼叫時使用的 DeepSeek 模型 */
+  geminiSetModel(model: GeminiModelId): Promise<GeminiActionResult>
+  /** 傳送自然語言對話給 DeepSeek 並取得回應與結構化變更指令 */
+  geminiChat(req: GeminiChatRequest): Promise<GeminiChatResult>
+
   onMenuNew(cb: () => void): () => void
   onMenuOpen(cb: () => void): () => void
   onMenuSave(cb: () => void): () => void
