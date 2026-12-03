@@ -1,11 +1,17 @@
 import { useSyncExternalStore } from 'react'
 
 /**
- * 極簡路由：只有四種頁面，不值得引入路由套件。
+ * 極簡路由：頁面不多，不值得引入路由套件。
  * Vercel 會把所有路徑導回 index.html（見 vercel.json），由這裡依網址決定畫面。
+ *
+ * 首頁（/）依登入狀態顯示不同畫面：未登入是入口網站，已登入是專案清單（見 App.tsx）。
  */
 export type Route =
   | { name: 'projects' }
+  | { name: 'login' }
+  | { name: 'signup' }
+  /** 入口網站（產品介紹）；已登入也能從這個網址看到 */
+  | { name: 'about' }
   | { name: 'editor'; projectId: string }
   | { name: 'share'; token: string }
   | { name: 'notFound' }
@@ -21,6 +27,9 @@ window.addEventListener('popstate', emit)
 export function parseRoute(pathname: string): Route {
   const path = pathname.replace(/\/+$/, '') || '/'
   if (path === '/') return { name: 'projects' }
+  if (path === '/login') return { name: 'login' }
+  if (path === '/signup') return { name: 'signup' }
+  if (path === '/about') return { name: 'about' }
   const editor = /^\/p\/([0-9a-f-]{36})$/i.exec(path)
   if (editor) return { name: 'editor', projectId: editor[1].toLowerCase() }
   const share = /^\/s\/([A-Za-z0-9]+)$/.exec(path)

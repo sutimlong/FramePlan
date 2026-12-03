@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Loader2 } from 'lucide-react'
 import { getAppName } from '@/lib/appInfo'
+import { navigate } from '@/lib/router'
 import { errorText, supabase } from '@/lib/supabase'
 import { DEFAULT_CITY, DEFAULT_COUNTRY, OTHER, REGIONS, citiesOf, isValidPhone, type UserProfile } from '@/lib/regions'
 
@@ -29,8 +30,17 @@ const TITLES: Record<Mode, string> = {
   newPassword: '設定新密碼',
 }
 
-export function AuthPage({ recovering = false, onRecovered }: { recovering?: boolean; onRecovered?: () => void }) {
-  const [mode, setMode] = useState<Mode>(recovering ? 'newPassword' : 'signin')
+export function AuthPage({
+  recovering = false,
+  onRecovered,
+  initialMode = 'signin',
+}: {
+  recovering?: boolean
+  onRecovered?: () => void
+  /** 從入口網站的「開始使用」進來時直接顯示註冊表單 */
+  initialMode?: 'signin' | 'signup'
+}) {
+  const [mode, setMode] = useState<Mode>(recovering ? 'newPassword' : initialMode)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [password2, setPassword2] = useState('')
@@ -116,7 +126,9 @@ export function AuthPage({ recovering = false, onRecovered }: { recovering?: boo
   return (
     <div className="auth-page">
       <form className="auth-card card" onSubmit={(e) => void submit(e)}>
-        <div className="auth-brand brand">{getAppName()}</div>
+        <button type="button" className="auth-brand brand brand-link" title="回到首頁" onClick={() => navigate('/')}>
+          {getAppName()}
+        </button>
         <p className="muted auth-tagline">影視通告表與拍攝行程製作工具</p>
         <h2>{TITLES[mode]}</h2>
 

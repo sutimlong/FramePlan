@@ -83,15 +83,28 @@
 ```
 src/shared/                 通告表資料結構（schema）
 src/renderer/
-  App.tsx                   路由：登入、專案清單、編輯器、分享頁
+  App.tsx                   路由：入口網站、登入、專案清單、編輯器、分享頁
   AppShell.tsx              編輯器主畫面
+  components/landing/       入口網站（產品介紹頁）與頁面上的示意畫面
   components/cloud/         登入、專案清單、共用視窗、衝突提示、分享頁
   components/…              行程表、演員、工作人員、車表、列印版面
+  styles/landing.css        入口網站樣式（class 一律以 lp 開頭）
+  lib/router.ts             網址對應到頁面
   lib/cloud.ts              雲端存取：開啟、自動存檔、衝突、即時通知、成員、分享
   lib/assets.ts             分鏡圖上傳、簽名網址快取、.sched 匯入匯出轉換
   store/                    Zustand 狀態
 supabase/migrations/        資料庫結構與權限
 ```
+
+### 網址
+
+| 網址 | 內容 |
+| --- | --- |
+| `/` | 未登入：入口網站；已登入：專案清單 |
+| `/about` | 入口網站（登入後也看得到） |
+| `/login`、`/signup` | 登入、註冊 |
+| `/p/<專案 id>` | 編輯器（未登入會先在原網址登入） |
+| `/s/<分享碼>` | 唯讀分享頁，不需登入 |
 
 ## 開發指南
 

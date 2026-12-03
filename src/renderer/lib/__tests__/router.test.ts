@@ -11,6 +11,12 @@ describe('parseRoute', () => {
     expect(parseRoute('')).toEqual({ name: 'projects' })
   })
 
+  it('登入、註冊與入口網站各有自己的網址', () => {
+    expect(parseRoute('/login')).toEqual({ name: 'login' })
+    expect(parseRoute('/signup/')).toEqual({ name: 'signup' })
+    expect(parseRoute('/about')).toEqual({ name: 'about' })
+  })
+
   it('編輯器路徑帶專案 id（統一轉小寫）', () => {
     expect(parseRoute('/p/0D9C1B6E-2F4A-4B8C-9E1D-3A5B7C9D1E2F')).toEqual({
       name: 'editor',
