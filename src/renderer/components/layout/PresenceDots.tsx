@@ -1,4 +1,4 @@
-import { collaboratorColor, useCollaborators, type Collaborator } from '@/lib/cloud'
+import { collaboratorColor, collaboratorName, useCollaborators, type Collaborator } from '@/lib/cloud'
 
 /** 不分天數的畫面：在這些畫面上的人不標在拍攝日分頁上 */
 export const SHARED_VIEWS = new Set(['project', 'cast', 'crew'])
@@ -16,8 +16,12 @@ export const VIEW_LABELS: Record<string, string> = {
 
 export function Avatar({ c, small }: { c: Collaborator; small?: boolean }) {
   return (
-    <span className={`avatar${small ? ' small' : ''}`} style={{ background: collaboratorColor(c.userId) }} title={c.email}>
-      {(c.email[0] ?? '?').toUpperCase()}
+    <span
+      className={`avatar${small ? ' small' : ''}`}
+      style={{ background: collaboratorColor(c.userId) }}
+      title={`${collaboratorName(c)}（${c.email}）`}
+    >
+      {(collaboratorName(c)[0] ?? '?').toUpperCase()}
     </span>
   )
 }
@@ -28,7 +32,7 @@ export function PresenceDots({ match }: { match: (c: Collaborator) => boolean })
   const here = online.filter(match)
   if (here.length === 0) return null
   return (
-    <span className="presence-dots" title={`${here.map((c) => c.email).join('、')} 也在這裡`}>
+    <span className="presence-dots" title={`${here.map((c) => collaboratorName(c)).join('、')} 也在這裡`}>
       {here.slice(0, 3).map((c) => (
         <Avatar key={c.userId} c={c} small />
       ))}

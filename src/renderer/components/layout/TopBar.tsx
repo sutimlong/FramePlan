@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { AlertTriangle, ArrowLeft, Check, Download, FileText, Loader2, Share2 } from 'lucide-react'
-import { saveNow, useCollaborators, type Collaborator } from '@/lib/cloud'
+import { collaboratorName, saveNow, useCollaborators, type Collaborator } from '@/lib/cloud'
 import { exportSchedFile } from '@/lib/fileActions'
 import { navigate } from '@/lib/router'
 import { useProjectStore } from '@/store/useProjectStore'
@@ -52,13 +52,13 @@ function Collaborators() {
   return (
     <div className="collaborators">
       {online.slice(0, 4).map((c) => (
-        <span key={c.userId} className="collab-chip" title={`${c.email}：${where(c)}`}>
+        <span key={c.userId} className="collab-chip" title={`${collaboratorName(c)}（${c.email}）：${where(c)}`}>
           <Avatar c={c} />
           <span className="collab-where">{where(c)}</span>
         </span>
       ))}
       {online.length > 4 && (
-        <span className="avatar more" title={online.slice(4).map((c) => `${c.email}：${where(c)}`).join('\n')}>
+        <span className="avatar more" title={online.slice(4).map((c) => `${collaboratorName(c)}（${c.email}）：${where(c)}`).join('\n')}>
           +{online.length - 4}
         </span>
       )}

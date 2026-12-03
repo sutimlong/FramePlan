@@ -77,6 +77,11 @@ export interface ProjectState {
    * dirty 為 true 表示合併結果含有自己尚未存檔的變更。
    */
   applyRemote: (doc: SchedDocument, version: number, dirty: boolean) => void
+  /**
+   * 套用其他成員即時送來的變更（還沒存檔的編輯）：只換內容，不改版本號和自己的未存狀態，
+   * 自己有沒有要存的變更仍由自己的編輯決定。
+   */
+  applyLive: (doc: SchedDocument) => void
   setCloudState: (p: Partial<Pick<ProjectState, 'saving' | 'conflict' | 'shareToken' | 'version'>>) => void
   patch: (fn: (d: SchedDocument) => SchedDocument) => void
   patchDay: (fn: (day: ShootDay) => ShootDay) => void

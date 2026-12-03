@@ -176,3 +176,14 @@
 .avatar.small { width: 16px; height: 16px; font-size: 8px; margin-left: -4px; border-width: 1px; }
 .auth-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .auth-hint { font-size: 11px; color: var(--danger); }
+
+/* 其他成員的游標（像 Canva）：箭頭 + 名字標籤，不擋住滑鼠操作；對話框（z-index 50）會蓋在上面 */
+.remote-cursors { position: fixed; inset: 0; pointer-events: none; z-index: 48; overflow: hidden; }
+.remote-cursor { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity .15s; will-change: transform; }
+.remote-cursor svg { display: block; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .3)); }
+.remote-cursor-name {
+  position: absolute; left: 13px; top: 17px; padding: 2px 8px; border-radius: 10px;
+  color: #fff; font-size: 11px; font-weight: 600; line-height: 16px; white-space: nowrap;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .2);
+}
+@media print { .remote-cursors { display: none !important; } }

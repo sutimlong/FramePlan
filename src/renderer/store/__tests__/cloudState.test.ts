@@ -93,3 +93,36 @@ describe('套用其他成員的更新', () => {
     expect(after.currentDayId).toBe(before.currentDayId)
   })
 })
+
+describe('即時套用其他成員還沒存檔的編輯', () => {
+  beforeEach(() => {
+    useProjectStore.getState().loadDocument(createEmptyDocument(), source)
+  })
+
+  it('只換內容：版本號不變、也不會讓自己變成「未存檔」', () => {
+    const before = useProjectStore.getState()
+    before.applyLive({ ...before.doc, project: { ...before.doc.project, projectName: '對方正在打的字' } })
+    const after = useProjectStore.getState()
+    expect(after.doc.project.projectName).toBe('對方正在打的字')
+    expect(after.version).toBe(3)
+    expect(after.dirty).toBe(false)
+    expect(after.loadCount).toBe(before.loadCount)
+  })
+
+  it('自己有未存的變更時仍保持未存（之後照常自動存檔）', () => {
+    useProjectStore.getState().setProject({ projectName: '自己改的' })
+    const s = useProjectStore.getState()
+    s.applyLive({ ...s.doc, safetyBanner: ['對方加的'] })
+    expect(useProjectStore.getState().dirty).toBe(true)
+    expect(useProjectStore.getState().doc.project.projectName).toBe('自己改的')
+  })
+
+  it('對方刪掉自己正在看的那一天時，切到第一天', () => {
+    useProjectStore.getState().addDay('blank')
+    const s = useProjectStore.getState()
+    const second = s.doc.days[1].id
+    s.setCurrentDay(second)
+    useProjectStore.getState().applyLive({ ...s.doc, days: s.doc.days.filter((d) => d.id !== second) })
+    expect(useProjectStore.getState().currentDayId).toBe(s.doc.days[0].id)
+  })
+})

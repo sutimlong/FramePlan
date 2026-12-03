@@ -4,6 +4,7 @@ import { Loader2, Printer } from 'lucide-react'
 import { useProjectStore } from '@/store/useProjectStore'
 import { saveNow } from '@/lib/cloud'
 import { ConflictDialog } from './components/cloud/ConflictDialog'
+import { RemoteCursors } from './components/cloud/RemoteCursors'
 import { Sidebar } from './components/layout/Sidebar'
 import { TopBar } from './components/layout/TopBar'
 import { DayBar } from './components/layout/DayBar'
@@ -153,6 +154,7 @@ export default function AppShell() {
           </motion.div>
         )}
       </AnimatePresence>
+      <RemoteCursors />
       <ConflictDialog />
       <PdfExportDialog />
     </div>

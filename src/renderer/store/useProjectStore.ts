@@ -75,6 +75,11 @@ export const useProjectStore = create<ProjectState>((set, get) => {
         conflict: false,
         currentDayId: doc.days.some((d) => d.id === s.currentDayId) ? s.currentDayId : doc.days[0].id,
       })),
+    applyLive: (doc) =>
+      set((s) => ({
+        doc,
+        currentDayId: doc.days.some((d) => d.id === s.currentDayId) ? s.currentDayId : doc.days[0].id,
+      })),
     setCloudState: (p) => set(p),
     patch,
     patchDay,
