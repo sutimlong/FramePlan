@@ -1,0 +1,8 @@
+# 部署時不上傳：Vercel 會自己安裝依賴並建置，只需要原始碼與設定
+release/
+dist/
+node_modules/
+.claude/
+.clinerules/
+.env*
+!.env.example
