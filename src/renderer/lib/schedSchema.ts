@@ -232,7 +232,8 @@ export const schedSchema = z.object({
     z.object({
       id,
       mime: z.enum(['image/jpeg', 'image/png', 'image/webp']),
-      dataBase64: z.string(),
+      dataBase64: z.string().optional(),
+      storagePath: z.string().optional(),
     }),
   ),
   days: z.array(day).min(1),

@@ -17,6 +17,14 @@ import type {
   VehicleSchedule,
 } from '@shared/schema'
 
+export interface LoadSource {
+  projectId: string
+  version: number
+  isOwner: boolean
+  shareToken: string | null
+  readOnly?: boolean
+}
+
 export type ViewKey = 'project' | 'day' | 'rundown' | 'cast' | 'crew' | 'transport' | 'notes' | 'preview'
 export type PrintScope = 'day' | 'all'
 
@@ -25,8 +33,21 @@ export interface ProjectState {
   currentDayId: string
   /** 每次載入檔案 +1，用來強制重新掛載畫面（Slate 編輯器才會載入新內容） */
   loadCount: number
-  filePath: string | null
+  /** 目前開啟的雲端專案 id；null 表示尚未載入 */
+  projectId: string | null
+  /** 雲端版本號（樂觀鎖），存檔時必須帶上 */
+  version: number
+  /** 目前使用者是否為專案擁有者（可管理成員、分享、刪除） */
+  isOwner: boolean
+  /** 唯讀分享碼；null 表示未開啟分享 */
+  shareToken: string | null
+  /** 唯讀模式（分享頁）：不顯示編輯功能、不存檔 */
+  readOnly: boolean
   dirty: boolean
+  /** 正在存檔到雲端 */
+  saving: boolean
+  /** 存檔時發現雲端已被其他成員更新，等待使用者決定如何處理 */
+  conflict: boolean
   view: ViewKey
   printScope: PrintScope
   /**
@@ -44,10 +65,13 @@ export interface ProjectState {
   showToast: (kind: 'info' | 'error' | 'progress', text: string) => void
   clearToast: () => void
   setCurrentDay: (id: string) => void
-  loadDocument: (doc: SchedDocument, filePath: string | null) => void
-  /** 套用整份通告表快照（例如 Gemini 變更確認或復原），保留 filePath 並強制重繪富文字編輯器 */
+  /** 載入雲端專案（或分享頁的唯讀文件）；keepPosition 為 true 時保留目前選取的拍攝日 */
+  loadDocument: (doc: SchedDocument, source: LoadSource, keepPosition?: boolean) => void
+  /** 套用整份通告表快照（例如 AI 變更確認或復原），強制重繪富文字編輯器 */
   applyDocumentSnapshot: (doc: SchedDocument, currentDayId?: string) => void
-  markSaved: (filePath: string) => void
+  /** 存檔成功：savedDoc 是送出的那份文件，存檔期間又有新編輯時仍保持 dirty */
+  markSaved: (version: number, savedDoc: SchedDocument) => void
+  setCloudState: (p: Partial<Pick<ProjectState, 'saving' | 'conflict' | 'shareToken' | 'version'>>) => void
   patch: (fn: (d: SchedDocument) => SchedDocument) => void
   patchDay: (fn: (day: ShootDay) => ShootDay) => void
 

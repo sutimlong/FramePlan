@@ -18,7 +18,7 @@ import { StoryboardViewerBox } from '../StoryboardViewer'
 
 /** 假 store 的內容：StoryboardPicker 的圖片來自 doc.assets（用途見下方的 vi.mock） */
 const store = vi.hoisted(() => ({
-  assets: {} as Record<string, { id: string; mime: string; dataBase64: string }>,
+  assets: {} as Record<string, ImageAsset>,
   addAsset: () => {},
   showToast: () => {},
 }))

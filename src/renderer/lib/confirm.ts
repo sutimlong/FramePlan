@@ -1,15 +1,16 @@
-import type { ConfirmOptions } from '@shared/ipc-channels'
+/** 確認對話框的參數 */
+export interface ConfirmOptions {
+  message: string
+  detail?: string
+  /** 確定按鈕的文字（瀏覽器內建對話框無法自訂，保留給日後自製對話框使用） */
+  confirmLabel?: string
+  cancelLabel?: string
+  /** 破壞性操作（例如刪除） */
+  danger?: boolean
+}
 
-/**
- * 顯示確認對話框。
- * 桌面版走主程序的原生對話框（與存檔、關閉視窗的對話框一致）；
- * 若在瀏覽器中開發、沒有 preload 提供的 API，則退回瀏覽器內建的 confirm。
- */
+/** 顯示確認對話框；回傳 true 表示使用者按下「確定」 */
 export async function confirmAction(opts: ConfirmOptions): Promise<boolean> {
-  const api = window.electronAPI
-  if (!api?.confirm) {
-    const text = opts.detail ? `${opts.message}\n\n${opts.detail}` : opts.message
-    return window.confirm(text)
-  }
-  return api.confirm(opts)
+  const text = opts.detail ? `${opts.message}\n\n${opts.detail}` : opts.message
+  return window.confirm(text)
 }

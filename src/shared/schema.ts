@@ -307,10 +307,18 @@ export interface Contact {
   email?: string
 }
 
+/**
+ * 圖片資產（分鏡圖）。
+ * 網站版存在 Supabase Storage，文件裡只記 storagePath；
+ * 匯入／匯出 .sched 檔時則用 dataBase64 內嵌圖片，維持與舊版檔案相容。
+ * 兩者至少會有一個。
+ */
 export interface ImageAsset {
   id: ID
   mime: 'image/jpeg' | 'image/png' | 'image/webp'
-  dataBase64: string
+  dataBase64?: string
+  /** Storage 路徑：{projectId}/{assetId}.{副檔名} */
+  storagePath?: string
 }
 
 /** 單一拍攝日 */

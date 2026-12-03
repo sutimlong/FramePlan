@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Loader2, Minimize2, Send, Settings, Trash2 } from 'lucide-react'
+import { Loader2, Minimize2, Send, Trash2 } from 'lucide-react'
 import { GEMINI_MODELS } from '@shared/gemini-types'
 import { useGeminiStore } from '@/store/useGeminiStore'
-import { GeminiAuthView } from './GeminiAuthView'
 import { GeminiSparkIcon } from './GeminiIcon'
 import { GeminiProposalCard } from './GeminiProposalCard'
 
@@ -16,14 +15,12 @@ const QUICK_PROMPTS = [
 
 export function GeminiWidget() {
   const panelOpen = useGeminiStore((s) => s.panelOpen)
-  const settingsOpen = useGeminiStore((s) => s.settingsOpen)
-  const auth = useGeminiStore((s) => s.auth)
+  const model = useGeminiStore((s) => s.model)
   const sending = useGeminiStore((s) => s.sending)
   const messages = useGeminiStore((s) => s.messages)
 
   const togglePanel = useGeminiStore((s) => s.togglePanel)
   const setPanelOpen = useGeminiStore((s) => s.setPanelOpen)
-  const setSettingsOpen = useGeminiStore((s) => s.setSettingsOpen)
   const setModel = useGeminiStore((s) => s.setModel)
   const sendMessage = useGeminiStore((s) => s.sendMessage)
   const confirmProposal = useGeminiStore((s) => s.confirmProposal)
@@ -35,13 +32,12 @@ export function GeminiWidget() {
   const scrollRef = useRef<HTMLDivElement | null>(null)
 
   const pendingCount = messages.filter((m) => m.proposal?.status === 'pending').length
-  const showSettingsScreen = !auth.ready || settingsOpen
 
   useEffect(() => {
-    if (!panelOpen || showSettingsScreen) return
+    if (!panelOpen) return
     const el = scrollRef.current
     if (el) el.scrollTop = el.scrollHeight
-  }, [messages, sending, panelOpen, showSettingsScreen])
+  }, [messages, sending, panelOpen])
 
   const handleSubmit = () => {
     const text = input.trim()
@@ -78,22 +74,20 @@ export function GeminiWidget() {
               </div>
 
               <div className="gemini-head-controls">
-                {!showSettingsScreen && (
-                  <select
-                    className="gemini-model-select"
-                    value={auth.model}
-                    onChange={(e) => void setModel(e.target.value)}
-                    title="切換 DeepSeek 模型"
-                  >
-                    {GEMINI_MODELS.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.label}
-                      </option>
-                    ))}
-                  </select>
-                )}
+                <select
+                  className="gemini-model-select"
+                  value={model}
+                  onChange={(e) => setModel(e.target.value)}
+                  title="切換 DeepSeek 模型"
+                >
+                  {GEMINI_MODELS.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.label}
+                    </option>
+                  ))}
+                </select>
 
-                {!showSettingsScreen && messages.length > 0 && (
+                {messages.length > 0 && (
                   <button
                     type="button"
                     className="icon-btn"
@@ -106,15 +100,6 @@ export function GeminiWidget() {
 
                 <button
                   type="button"
-                  className={`icon-btn ${settingsOpen ? 'active' : ''}`}
-                  title="API 金鑰設定"
-                  onClick={() => setSettingsOpen(!settingsOpen)}
-                >
-                  <Settings size={15} />
-                </button>
-
-                <button
-                  type="button"
                   className="icon-btn"
                   title="收合視窗"
                   onClick={() => setPanelOpen(false)}
@@ -124,12 +109,7 @@ export function GeminiWidget() {
               </div>
             </header>
 
-            {showSettingsScreen ? (
-              <div className="gemini-body">
-                <GeminiAuthView />
-              </div>
-            ) : (
-              <>
+            <>
                 <div className="gemini-messages" ref={scrollRef}>
                   {messages.length === 0 ? (
                     <div className="gemini-welcome">
@@ -201,8 +181,7 @@ export function GeminiWidget() {
                     <Send size={15} />
                   </button>
                 </div>
-              </>
-            )}
+            </>
           </motion.aside>
         )}
       </AnimatePresence>
@@ -215,7 +194,7 @@ export function GeminiWidget() {
         aria-label="AI 製片助手"
       >
         <GeminiSparkIcon size={24} />
-        {auth.ready && <span className="gemini-fab-status" title="DeepSeek AI 已就緒" />}
+        <span className="gemini-fab-status" title="DeepSeek AI 已就緒" />
         {!panelOpen && pendingCount > 0 && (
           <span className="gemini-fab-badge">{pendingCount}</span>
         )}

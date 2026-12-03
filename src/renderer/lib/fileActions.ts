@@ -1,74 +1,31 @@
 import QRCode from 'qrcode'
 import { useProjectStore as useSchedStore } from '@/store/useProjectStore'
-import { confirmAction } from './confirm'
-import { createEmptyDocument } from './defaults'
-import { parseSchedDocument } from './validateSched'
+import { inlineDocAssets, prefetchAssetUrls } from './assets'
+import { shareUrl } from './router'
+import { errorText } from './supabase'
 
-const api = () => window.electronAPI
-
-function notAvailable(): void {
-  useSchedStore.getState().showToast('error', '此功能需在 Electron 桌面應用程式中使用')
+/** 檔名不可用的字元換成底線 */
+function safeName(name: string, fallback: string): string {
+  return name.trim().replace(/[\\/:*?"<>|]/g, '_') || fallback
 }
 
-/** 若有未儲存變更，詢問是否放棄 */
-async function confirmDiscard(): Promise<boolean> {
-  if (!useSchedStore.getState().dirty) return true
-  return confirmAction({
-    message: '目前的通告表有尚未儲存的變更，確定要放棄嗎？',
-    detail: '放棄後，未儲存的變更將無法復原。',
-    confirmLabel: '放棄變更',
-    danger: true,
-  })
-}
-
-export async function newDocument(): Promise<void> {
-  if (!(await confirmDiscard())) return
-  useSchedStore.getState().loadDocument(createEmptyDocument(), null)
-  api()?.setCurrentFile(null)
-}
-
-export async function saveFile(forceAs = false): Promise<boolean> {
-  const a = api()
-  if (!a) {
-    notAvailable()
-    return false
-  }
+/** 匯出 .sched 檔（圖片內嵌為 base64，離線或舊版桌面程式也能開） */
+export async function exportSchedFile(): Promise<void> {
   const s = useSchedStore.getState()
-  const req = { data: s.doc, suggestedName: s.doc.project.projectName }
-  const res =
-    forceAs || !s.filePath
-      ? await a.saveSchedFileAs(req)
-      : await a.saveSchedFile({ ...req, filePath: s.filePath })
-  if (res.ok) {
-    s.markSaved(res.filePath)
-    s.showToast('info', '已儲存')
-    return true
+  s.showToast('progress', '準備匯出檔案…')
+  try {
+    const doc = await inlineDocAssets(s.doc)
+    const blob = new Blob([JSON.stringify(doc, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${safeName(doc.project.projectName, '通告表')}.sched`
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 10_000)
+    useSchedStore.getState().showToast('info', '已匯出 .sched 檔')
+  } catch (err) {
+    useSchedStore.getState().showToast('error', `匯出失敗：${errorText(err)}`)
   }
-  if (!res.canceled) s.showToast('error', `儲存失敗：${res.error ?? '未知錯誤'}`)
-  return false
-}
-
-export async function openFile(): Promise<void> {
-  const a = api()
-  if (!a) return notAvailable()
-  if (!(await confirmDiscard())) return
-  const s = useSchedStore.getState()
-  // 記住開啟前的檔案路徑：主程序在讀檔時會先把 currentFile 指向新檔，
-  // 若後續解析失敗，必須還原成原本的檔案，避免存錯檔。
-  const previousFilePath = s.filePath
-  const res = await a.openSchedFile()
-  if (!res.ok) {
-    if (!res.canceled) s.showToast('error', res.error ?? '開啟失敗')
-    return
-  }
-  const parsed = parseSchedDocument(res.data)
-  if (!parsed.ok) {
-    s.showToast('error', parsed.error)
-    a.setCurrentFile(previousFilePath)
-    return
-  }
-  s.loadDocument(parsed.doc, res.filePath)
-  s.showToast('info', '已開啟檔案')
 }
 
 const nextFrame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()))
@@ -85,7 +42,7 @@ async function waitForPrintRoot(timeoutMs = 10_000): Promise<HTMLElement | null>
 }
 
 /** 等待單張圖片載入完成（含失敗與逾時，避免卡住整個匯出流程） */
-function waitForImage(img: HTMLImageElement, timeoutMs = 3_000): Promise<void> {
+function waitForImage(img: HTMLImageElement, timeoutMs = 5_000): Promise<void> {
   if (img.complete) return Promise.resolve()
   return new Promise((resolve) => {
     const done = (): void => {
@@ -107,9 +64,11 @@ async function waitForPrintAssets(root: HTMLElement | null): Promise<void> {
   } catch {
     // 字型載入失敗不影響匯出，忽略
   }
+  // 圖片網址是非同步取得的：多等幾個 frame 讓 React 把新網址寫進 <img>
+  await nextFrame()
+  await nextFrame()
   const images = root ? Array.from(root.querySelectorAll('img')) : []
   await Promise.all(images.map((img) => waitForImage(img)))
-  // 連續兩個 animation frame：確保排版與繪製都已完成
   await nextFrame()
   await nextFrame()
 }
@@ -125,69 +84,51 @@ async function waitForQr(timeoutMs = 10_000): Promise<void> {
   }
 }
 
-/**
- * 分享連結的來源說明：永久連結只寫服務名稱；臨時服務加上失效時間，
- * 讓使用者知道印在紙上的 QR code 什麼時候會失效。
- */
-function shareLinkNote(providerLabel: string, expiresAt: string): string {
-  const t = new Date(expiresAt)
-  const pad = (n: number): string => String(n).padStart(2, '0')
-  return `${providerLabel}（連結有效至 ${t.getMonth() + 1}/${t.getDate()} ${pad(t.getHours())}:${pad(t.getMinutes())}）`
+/** 列印對話框關閉（無論存成 PDF 或取消）後才繼續 */
+function printAndWait(): Promise<void> {
+  return new Promise((resolve) => {
+    const done = (): void => {
+      window.removeEventListener('afterprint', done)
+      resolve()
+    }
+    window.addEventListener('afterprint', done)
+    window.print()
+    // 部分瀏覽器的 print() 是同步阻塞且不觸發 afterprint；此時 print() 返回就代表結束
+    setTimeout(done, 0)
+  })
 }
 
+/**
+ * 匯出 PDF：切到預覽畫面、等圖片就緒，開啟瀏覽器列印對話框讓使用者「另存為 PDF」。
+ * 有開啟唯讀分享時，尾頁會附上分享頁的 QR code，劇組掃描就能看到最新版。
+ */
 export async function exportPdf(): Promise<void> {
-  const a = api()
-  if (!a) return notAvailable()
   const s = useSchedStore.getState()
-  const prev = s.view
-  // 切換到預覽視圖，確保 CallsheetPrintView 已掛載
+  const prevView = s.view
   s.setView('preview')
   s.setShareQr(null)
-  // 等預覽內容（含字型與分鏡圖片）真正就緒後再輸出，避免匯出空白或半成品的 PDF
-  await waitForPrintAssets(await waitForPrintRoot())
 
-  // 上傳與產生 QR code 需要數秒（失敗時還要依序試備援服務），先顯示不會自動消失的
-  // 進度提示，避免使用者以為按下匯出後沒有反應。
-  s.showToast('progress', 'QR code 製作中…')
-
-  // 第一次輸出：產生 PDF 並上傳到檔案代管服務，取得公開網址（不儲存檔案）
-  let qrUrl: string | null = null
-  let qrNote = ''
-  try {
-    const up = await a.uploadPdf({ suggestedName: s.doc.project.projectName })
-    if (up.ok) {
-      qrUrl = up.url
-      qrNote = up.expiresAt ? shareLinkNote(up.providerLabel, up.expiresAt) : `${up.providerLabel}（永久連結）`
-    } else {
-      s.showToast('error', `無法取得分享連結，將匯出不含 QR 的版本（${up.error ?? '未知錯誤'}）`)
-    }
-  } catch (err) {
-    s.showToast('error', `無法取得分享連結，將匯出不含 QR 的版本（${err instanceof Error ? err.message : '未知錯誤'}）`)
-  }
-
-  // 以公開網址產生 QR code，並重新渲染預覽（尾頁插入 QR）
-  if (qrUrl) {
+  if (s.shareToken) {
     try {
-      const dataUrl = await QRCode.toDataURL(qrUrl, { width: 512, margin: 1 })
-      s.setShareQr(dataUrl)
+      s.setShareQr(await QRCode.toDataURL(shareUrl(s.shareToken), { width: 512, margin: 1 }))
       await waitForQr()
-      await waitForPrintAssets(document.getElementById('print-root'))
-    } catch (err) {
+    } catch {
       s.showToast('error', '產生 QR code 失敗，將匯出不含 QR 的版本')
       s.setShareQr(null)
-      qrNote = ''
     }
   }
 
-  // QR code 產生結束（成功或失敗）：清掉進度提示，避免它留在畫面上蓋掉之後的匯出結果。
-  // 若上傳失敗，此時畫面上的已是錯誤提示，故只在仍為進度提示時才清除。
-  const afterQr = useSchedStore.getState()
-  if (afterQr.toast?.kind === 'progress') afterQr.clearToast()
+  await prefetchAssetUrls(Object.values(s.doc.assets))
+  await waitForPrintAssets(await waitForPrintRoot())
 
-  // 第二次輸出：此時畫面已含 QR 尾頁，進行存檔
-  const res = await a.exportPdf({ suggestedName: s.doc.project.projectName })
-  if (res.ok) s.showToast('info', `已匯出 PDF：${res.filePath}${qrNote ? `（含 QR：${qrNote}）` : ''}`)
-  else if (!res.canceled) s.showToast('error', `匯出失敗：${res.error ?? '未知錯誤'}`)
-  s.setShareQr(null)
-  useSchedStore.getState().setView(prev === 'preview' ? 'preview' : prev)
+  // 瀏覽器「另存為 PDF」預設用頁面標題當檔名
+  const prevTitle = document.title
+  document.title = safeName(s.doc.project.projectName, '通告表')
+  await printAndWait()
+  document.title = prevTitle
+
+  const after = useSchedStore.getState()
+  after.setShareQr(null)
+  after.setView(prevView)
+  if (!s.shareToken) after.showToast('info', '提示：開啟「共用 → 唯讀分享」後，PDF 尾頁會附上手機掃描用的 QR code')
 }

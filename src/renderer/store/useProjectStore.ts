@@ -29,8 +29,14 @@ export const useProjectStore = create<ProjectState>((set, get) => {
     doc: initial,
     currentDayId: initial.days[0].id,
     loadCount: 0,
-    filePath: null,
+    projectId: null,
+    version: 0,
+    isOwner: false,
+    shareToken: null,
+    readOnly: false,
     dirty: false,
+    saving: false,
+    conflict: false,
     view: 'project',
     printScope: 'day',
     toast: null,
@@ -42,12 +48,19 @@ export const useProjectStore = create<ProjectState>((set, get) => {
     showToast: (kind, text) => set({ toast: { kind, text } }),
     clearToast: () => set({ toast: null }),
     setCurrentDay: (id) => set({ currentDayId: id }),
-    loadDocument: (doc, filePath) =>
+    loadDocument: (doc, source, keepPosition = false) =>
       set((s) => ({
         doc,
-        filePath,
+        projectId: source.projectId,
+        version: source.version,
+        isOwner: source.isOwner,
+        shareToken: source.shareToken,
+        readOnly: source.readOnly ?? false,
         dirty: false,
-        currentDayId: doc.days[0].id,
+        conflict: false,
+        currentDayId:
+          keepPosition && doc.days.some((d) => d.id === s.currentDayId) ? s.currentDayId : doc.days[0].id,
+        view: keepPosition ? s.view : source.readOnly ? 'preview' : 'project',
         loadCount: s.loadCount + 1,
       })),
     applyDocumentSnapshot: (doc, currentDayId) =>
@@ -65,7 +78,9 @@ export const useProjectStore = create<ProjectState>((set, get) => {
           loadCount: s.loadCount + 1,
         }
       }),
-    markSaved: (filePath) => set({ filePath, dirty: false }),
+    markSaved: (version, savedDoc) =>
+      set((s) => ({ version, dirty: s.doc !== savedDoc, conflict: false })),
+    setCloudState: (p) => set(p),
     patch,
     patchDay,
 

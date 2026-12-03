@@ -1,6 +1,16 @@
-/* 下緣留白（8mm）需大於 PDF 頁碼文字高度，讓每頁下方的「第 X 頁，共 Y 頁」有空間；
-   數值需與 src/main/ipc/pdf.ts 的 BOTTOM_MARGIN_INCH 一致。 */
-@page { size: 297mm 210mm; margin: 5mm 5mm 8mm; }
+/* 下緣留白（8mm）需大於頁碼文字高度，讓每頁下方的「第 X 頁，共 Y 頁」有空間。
+   頁碼用 CSS 頁邊框（@bottom-center），Chrome／Edge 支援；不支援的瀏覽器只是不顯示頁碼。
+   使用者需在列印對話框勾選「背景圖形」並關閉「頁首和頁尾」，版面才會與預覽一致。 */
+@page {
+  size: 297mm 210mm;
+  margin: 5mm 5mm 8mm;
+  @bottom-center {
+    content: "第 " counter(page) " 頁，共 " counter(pages) " 頁";
+    font-size: 8px;
+    color: #000;
+    font-family: -apple-system, 'PingFang TC', 'Heiti TC', 'Microsoft JhengHei', sans-serif;
+  }
+}
 
 .print-root { color: #000; font-size: 9.5pt; }
 .cs-page { 
@@ -183,9 +193,9 @@
 
 @media print {
   html, body, #root { height: auto !important; background: #fff !important; overflow: visible !important; }
-  .sidebar, .toolbar, .daybar, .preview-bar, .toast, .modal-backdrop, .sb-preview, .gemini-fab, .gemini-panel { display: none !important; }
+  .sidebar, .toolbar, .daybar, .preview-bar, .toast, .modal-backdrop, .sb-preview, .gemini-fab, .gemini-panel, .share-bar, .no-print { display: none !important; }
   /* 覆寫 framer-motion 進場動畫寫在 inline style 的 transform 與 opacity：
-     printToPDF 若在動畫途中取值，整份 PDF 會偏淡（甚至接近全白）、內容偏移，
+     列印若在動畫途中取值，整份 PDF 會偏淡（甚至接近全白）、內容偏移，
      故列印時以 !important 強制還原（!important 可蓋過 inline 的一般宣告）。 */
   .app, .main, .content, .view, .preview-wrap { display: block !important; overflow: visible !important; padding: 0 !important; margin: 0 !important; max-width: none !important; background: #fff !important; transform: none !important; opacity: 1 !important; }
   .print-root { box-shadow: none; width: 100%; margin: 0 auto; background: #fff !important; }

@@ -1,0 +1,153 @@
+/* 網站版新增的頁面：登入、專案清單、共用視窗、分享頁、存檔狀態 */
+
+.center-page {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+}
+
+.link-btn {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+/* ───── 登入 ───── */
+.auth-page {
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+.auth-card {
+  width: min(380px, 100%);
+  padding: 28px 26px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.auth-card h2 { margin: 6px 0 0; font-size: 16px; }
+.auth-brand { padding: 0; }
+.auth-tagline { margin: -6px 0 0; }
+.auth-submit { justify-content: center; padding: 8px 12px; }
+.auth-links { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; }
+.auth-error, .auth-notice { border-radius: 8px; padding: 8px 10px; font-size: 12px; line-height: 1.5; }
+.auth-error { background: #fdecea; color: var(--danger); }
+.auth-notice { background: #eef6ee; color: #256029; }
+
+/* ───── 專案清單 ───── */
+.projects-page { min-height: 100%; }
+.projects-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 24px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.projects-head .brand { padding: 0; }
+.projects-account { display: flex; align-items: center; gap: 10px; }
+.projects-main { max-width: 880px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+.projects-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.projects-toolbar h1 { margin: 0; font-size: 18px; }
+.projects-empty { padding: 32px; text-align: center; display: grid; place-items: center; gap: 4px; }
+.projects-empty p { margin: 0; }
+.projects-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.project-row { display: flex; align-items: center; gap: 10px; padding: 4px 10px 4px 4px; }
+.project-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.project-open:hover { background: #f0f0ec; }
+.project-open strong { font-size: 14px; }
+.project-tags { display: flex; gap: 6px; }
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ebebe6;
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* ───── 編輯器頂列 ───── */
+.toolbar-title { max-width: 32vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.save-status { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 400; color: var(--muted); }
+.save-status.ok { color: #3a7d44; }
+.save-status.warn { color: var(--danger); }
+.collaborators { display: flex; margin-left: 4px; }
+.avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  margin-left: -5px;
+  border: 2px solid var(--panel);
+  background: #4a6fa5;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+}
+.avatar.more { background: #888; }
+.brand-link { border: 0; background: none; text-align: left; cursor: pointer; color: inherit; }
+
+/* ───── 共用視窗 ───── */
+.share-dialog { width: min(520px, calc(100vw - 32px)); }
+.share-body { display: flex; flex-direction: column; gap: 18px; }
+.share-body section { display: flex; flex-direction: column; gap: 8px; }
+.share-body h4 { margin: 0; font-size: 13px; }
+.share-body p { margin: 0; }
+.share-invite, .share-link { display: flex; gap: 6px; align-items: center; }
+.share-invite input, .share-link input { flex: 1; }
+.share-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 8px; }
+.share-list li { display: flex; align-items: center; gap: 10px; padding: 7px 10px; min-height: 36px; }
+.share-list li + li { border-top: 1px solid var(--line); }
+.share-list li > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* ───── 唯讀分享頁 ───── */
+.share-page { min-height: 100%; overflow: auto; }
+.share-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.share-bar .btn { margin-left: auto; }
+.share-page .preview-wrap { padding: 16px 0 30px; overflow-x: auto; justify-content: flex-start; }
+@media (min-width: 1180px) {
+  .share-page .preview-wrap { justify-content: center; }
+}
+
+/* 分鏡圖取得網址前的佔位 */
+.asset-pending { display: inline-block; width: 48px; height: 32px; border-radius: 4px; background: #ebebe6; }

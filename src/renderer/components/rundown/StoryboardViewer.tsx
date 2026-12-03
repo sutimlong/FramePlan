@@ -3,6 +3,7 @@ import type { RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import type { ImageAsset } from '@shared/schema'
+import { AssetImage } from '../common/AssetImage'
 
 /**
  * 分鏡大圖視窗的本體（純呈現）。
@@ -32,7 +33,7 @@ export function StoryboardViewerBox({
         aria-label="分鏡大圖"
         onClick={(e) => e.stopPropagation()}
       >
-        <img src={`data:${asset.mime};base64,${asset.dataBase64}`} alt="分鏡" />
+        <AssetImage asset={asset} alt="分鏡" />
         <button
           ref={closeRef}
           type="button"
@@ -62,7 +63,7 @@ export function StoryboardViewer({ asset, onClose }: { asset: ImageAsset; onClos
   const openerRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
-    // Electron（Chromium）點擊 button 會讓它取得焦點，所以這裡通常就是剛被點的縮圖按鈕
+    // Chromium 點擊 button 會讓它取得焦點（Safari 不會，此時焦點還原會略過），所以這裡通常就是剛被點的縮圖按鈕
     openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     closeRef.current?.focus()
     const onKey = (e: KeyboardEvent) => {

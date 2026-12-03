@@ -16,28 +16,15 @@ export const GEMINI_MODELS = [
 
 export type GeminiModelId = (typeof GEMINI_MODELS)[number]['id'] | string
 
-/** 渲染端可安全讀取的 AI 設定狀態（不含任何 API Key 明文） */
-export interface GeminiAuthState {
-  /** 是否已有可用的 DeepSeek API Key（內建預設金鑰即為 true） */
-  ready: boolean
-  /** 金鑰來源：內建預設金鑰或使用者自訂金鑰 */
-  keySource: 'builtin' | 'custom' | 'none'
-  /** 部分遮罩後的 API Key 供介面確認 */
-  apiKeyHint?: string
-  model: GeminiModelId
-}
-
-export type GeminiActionResult =
-  | { ok: true; state: GeminiAuthState }
-  | { ok: false; canceled?: boolean; error: string; state?: GeminiAuthState }
-
-/** 傳給主程序的歷史對話訊息（精簡文字） */
+/** 傳給伺服器的歷史對話訊息（精簡文字） */
 export interface GeminiHistoryTurn {
   role: 'user' | 'model'
   text: string
 }
 
 export interface GeminiChatRequest {
+  /** 使用的模型；伺服器只接受 GEMINI_MODELS 內的模型 */
+  model?: GeminiModelId
   userMessage: string
   history: GeminiHistoryTurn[]
   /** 序列化後的目前通告表內容（不含 base64 圖片資產） */

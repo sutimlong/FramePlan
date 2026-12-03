@@ -4,6 +4,9 @@ import { ImagePlus, Trash2 } from 'lucide-react'
 import type { ImageAsset } from '@shared/schema'
 import { floatNearCursor, uid } from '@/lib/utils'
 import { useProjectStore } from '@/store/useProjectStore'
+import { uploadAsset } from '@/lib/assets'
+import { errorText } from '@/lib/supabase'
+import { AssetImage } from '../common/AssetImage'
 import { StoryboardViewer } from './StoryboardViewer'
 
 const MAX_SIDE = 1400
@@ -11,7 +14,7 @@ const MAX_SIDE = 1400
 /** 浮動預覽與游標的間距（px，與 utils 的 floatNearCursor 預設值一致） */
 const PREVIEW_GAP = 18
 
-/** 讀取圖片並等比縮小到最長邊 MAX_SIDE，轉為 JPEG base64（不含 data URI 前綴） */
+/** 讀取圖片並等比縮小到最長邊 MAX_SIDE，轉為 JPEG base64（不含 data URI 前綴），之後再上傳到 Storage */
 async function fileToAsset(file: File): Promise<ImageAsset> {
   const dataUrl = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader()
@@ -102,7 +105,7 @@ function StoryboardHoverPreview({
   return createPortal(
     <div ref={ref} className="sb-preview" style={{ transform: `translate(${x}px, ${y}px)` }}>
       {/* 圖片解碼後才有尺寸，載入完成再重算一次位置 */}
-      <img src={`data:${asset.mime};base64,${asset.dataBase64}`} alt="" onLoad={place} />
+      <AssetImage asset={asset} alt="" onLoad={place} />
     </div>,
     document.body,
   )
@@ -112,6 +115,8 @@ export function StoryboardPicker({ assetIds, onChange }: Props) {
   const assets = useProjectStore((s) => s.doc.assets)
   const addAsset = useProjectStore((s) => s.addAsset)
   const showToast = useProjectStore((s) => s.showToast)
+  const projectId = useProjectStore((s) => s.projectId)
+  const [uploading, setUploading] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const [hover, setHover] = useState<{ id: string; x: number; y: number } | null>(null)
   /** 以點擊縮圖開啟的大圖視窗所顯示的圖片 id */
@@ -130,13 +135,27 @@ export function StoryboardPicker({ assetIds, onChange }: Props) {
       showToast('error', '僅支援 JPG、PNG、WebP 圖片')
       return
     }
+    let asset: ImageAsset
     try {
-      const asset = await fileToAsset(file)
-      addAsset(asset)
-      onChange([...assetIds, asset.id])
+      asset = await fileToAsset(file)
     } catch {
       showToast('error', '無法讀取圖片')
+      return
     }
+    // 上傳到雲端 Storage，文件裡只記路徑（不然每次自動存檔都要上傳整張圖）
+    if (projectId) {
+      setUploading(true)
+      try {
+        asset = await uploadAsset(projectId, asset)
+      } catch (err) {
+        showToast('error', `分鏡圖上傳失敗：${errorText(err)}`)
+        return
+      } finally {
+        setUploading(false)
+      }
+    }
+    addAsset(asset)
+    onChange([...assetIds, asset.id])
   }
 
   return (
@@ -148,6 +167,7 @@ export function StoryboardPicker({ assetIds, onChange }: Props) {
           className="icon-btn"
           onClick={() => inputRef.current?.click()}
           title="加入分鏡圖片"
+          disabled={uploading}
         >
           <ImagePlus size={16} />
         </button>
@@ -189,7 +209,7 @@ export function StoryboardPicker({ assetIds, onChange }: Props) {
                       setViewerId(id)
                     }}
                   >
-                    <img src={`data:${a.mime};base64,${a.dataBase64}`} alt="分鏡" />
+                    <AssetImage asset={a} alt="分鏡" />
                   </button>
                 )}
                 <button

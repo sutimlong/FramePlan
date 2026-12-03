@@ -1,10 +1,10 @@
 @import './components.css';
 @import './days.css';
 @import './gemini.css';
+@import './cloud.css';
 
 /*
- * 應用程式字型：Abenda。
- * 字型檔內嵌於本專案，啟動時由主程序安裝到使用者的字型資料夾（見 src/main/fonts.ts）。
+ * 應用程式字型：Abenda（網頁字型，隨網站一起載入）。
  * 此字型僅套用在側邊欄的應用程式名稱（.brand）作為識別字；其餘介面文字與 PDF 匯出
  * 一律沿用系統字型，避免拉丁字型與中文字（蘋方）混排時字寬與字重不一致。
  * Abenda 僅涵蓋 ASCII 與拉丁補充字元、且只有 Regular 字面，粗體由瀏覽器合成。
@@ -53,17 +53,12 @@ body {
 .sidebar {
   width: 190px;
   flex: none;
-  padding: 44px 10px 10px;
+  padding: 18px 10px 10px;
   background: #ebebe6;
   border-right: 1px solid var(--line);
   display: flex;
   flex-direction: column;
   gap: 2px;
-  -webkit-app-region: drag;
-}
-
-.sidebar button {
-  -webkit-app-region: no-drag;
 }
 
 /* 應用程式名稱：唯一使用 Abenda 的地方（中文字元仍會自動 fallback 到蘋方） */
@@ -142,11 +137,6 @@ body {
   padding: 12px 18px 10px;
   background: var(--panel);
   border-bottom: 1px solid var(--line);
-  -webkit-app-region: drag;
-}
-
-.toolbar button {
-  -webkit-app-region: no-drag;
 }
 
 .toolbar-name {

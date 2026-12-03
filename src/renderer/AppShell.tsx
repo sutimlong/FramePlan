@@ -1,12 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Loader2, Printer } from 'lucide-react'
 import { useProjectStore } from '@/store/useProjectStore'
-import { useGeminiStore } from '@/store/useGeminiStore'
-import { exportPdf, newDocument, openFile, saveFile } from '@/lib/fileActions'
-import { APP_VERSION } from '@/lib/defaults'
-import { checkForUpdates, markSkippedVersion, type UpdateInfo } from '@/lib/updateCheck'
-import { UpdateReminder } from './components/UpdateReminder'
+import { exportPdf } from '@/lib/fileActions'
+import { saveNow } from '@/lib/cloud'
+import { ConflictDialog } from './components/cloud/ConflictDialog'
 import { GeminiWidget } from './components/gemini/GeminiWidget'
 import { Sidebar } from './components/layout/Sidebar'
 import { TopBar } from './components/layout/TopBar'
@@ -75,53 +73,27 @@ function CurrentView({ view }: { view: string }) {
 
 export default function AppShell() {
   const view = useProjectStore((s) => s.view)
-  const dirty = useProjectStore((s) => s.dirty)
-  const filePath = useProjectStore((s) => s.filePath)
-  const dayId = useProjectStore((s) => s.currentDayId)
   const loadCount = useProjectStore((s) => s.loadCount)
   const toast = useProjectStore((s) => s.toast)
   const clearToast = useProjectStore((s) => s.clearToast)
-  const refreshGeminiAuth = useGeminiStore((s) => s.refreshAuth)
-  const [update, setUpdate] = useState<UpdateInfo | null>(null)
+  const dayId = useProjectStore((s) => s.currentDayId)
 
+  // 鍵盤快捷鍵：⌘S／Ctrl+S 立即存檔、⌘P／Ctrl+P 匯出 PDF（取代瀏覽器預設的存網頁與直接列印）
   useEffect(() => {
-    void refreshGeminiAuth()
-  }, [refreshGeminiAuth])
-
-  useEffect(() => {
-    const api = window.electronAPI
-    if (!api) return
-    const offs = [
-      api.onMenuNew(() => void newDocument()),
-      api.onMenuOpen(() => void openFile()),
-      api.onMenuSave(() => void saveFile(false)),
-      api.onMenuSaveAs(() => void saveFile(true)),
-      api.onMenuExportPdf(() => void exportPdf()),
-      // 主程序在關閉視窗前要求儲存：把存檔結果回報給主程序，決定是否關閉視窗
-      api.onRequestSaveBeforeClose(() => {
-        void (async () => {
-          const saved = await saveFile(false)
-          api.replySaveBeforeClose(saved)
-        })()
-      }),
-    ]
-    return () => offs.forEach((off) => off())
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return
+      const key = e.key.toLowerCase()
+      if (key === 's') {
+        e.preventDefault()
+        void saveNow()
+      } else if (key === 'p') {
+        e.preventDefault()
+        void exportPdf()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
   }, [])
-
-  // 啟動時檢查 GitHub 是否有新版本：每天最多偵測一次，已跳過的版本不再提醒
-  useEffect(() => {
-    void checkForUpdates(APP_VERSION).then((info) => {
-      if (info) setUpdate(info)
-    })
-  }, [])
-
-  useEffect(() => {
-    window.electronAPI?.setDirty(dirty)
-  }, [dirty])
-
-  useEffect(() => {
-    window.electronAPI?.setCurrentFile(filePath)
-  }, [filePath])
 
   useEffect(() => {
     // 進行中提示（例如匯出 PDF 時的「QR code 製作中…」）不自動消失，
@@ -133,18 +105,6 @@ export default function AppShell() {
 
   // 切換天數或載入新檔案時，用 key 強制重新掛載，Slate 編輯器才會載入正確內容
   const contentKey = `${loadCount}:${view}:${view === 'project' || view === 'cast' ? 'shared' : dayId}`
-
-  // 前往下載：以系統預設瀏覽器開啟 GitHub 最新 release 頁面
-  const openDownload = () => {
-    if (update) void window.electronAPI?.openExternal(update.url)
-    setUpdate(null)
-  }
-
-  // 跳過此版本：記錄後不再提醒同一版本（出現更新版本時仍會提醒）
-  const skipVersion = () => {
-    if (update) markSkippedVersion(update.tag)
-    setUpdate(null)
-  }
 
   return (
     <div className="app">
@@ -181,14 +141,7 @@ export default function AppShell() {
           </motion.div>
         )}
       </AnimatePresence>
-      {update && (
-        <UpdateReminder
-          info={update}
-          onDownload={openDownload}
-          onSkip={skipVersion}
-          onClose={() => setUpdate(null)}
-        />
-      )}
+      <ConflictDialog />
       <GeminiWidget />
     </div>
   )

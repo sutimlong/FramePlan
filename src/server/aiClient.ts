@@ -2,8 +2,13 @@ import type {
   GeminiChatRequest,
   GeminiChatResult,
   GeminiOperation,
-} from '../../shared/gemini-types'
-import { getActiveGeminiCredentials } from './geminiAuth'
+} from '../shared/gemini-types'
+
+/** 呼叫 DeepSeek 所需的憑證：由伺服器端（Vercel Function）從環境變數提供，絕不傳到瀏覽器 */
+export interface AiCredentials {
+  model: string
+  apiKey: string
+}
 
 const DEEPSEEK_API_URL = 'https://api.deepseek.com/chat/completions'
 const CHAT_TIMEOUT_MS = 90_000
@@ -224,14 +229,12 @@ function formatDeepSeekError(status: number, bodyText: string): string {
   return `DeepSeek API 錯誤（HTTP ${status}）：${apiMessage}`
 }
 
-export async function callGeminiChat(req: GeminiChatRequest): Promise<GeminiChatResult> {
+export async function callGeminiChat(req: GeminiChatRequest, creds: AiCredentials): Promise<GeminiChatResult> {
   try {
     const userMsg = req.userMessage?.trim() ?? ''
     if (!userMsg) {
       return { ok: false, error: '請輸入訊息內容' }
     }
-
-    const creds = await getActiveGeminiCredentials()
 
     const contextHeader = [
       '【目前通告表完整資料（JSON）】',

@@ -4,6 +4,7 @@ import type { DayCtx } from './DayParts'
 import { RichView } from './RichView'
 import { cameraMovementText } from '../rundown/cameraMovementOptions'
 import { filledSceneDeptNotes } from '@/lib/utils'
+import { AssetImage } from '../common/AssetImage'
 
 /** 將臨演自由文字依「、」「，」「,」「/」「／」與換行拆成多個名稱 */
 const splitExtras = (s: string) =>
@@ -81,9 +82,7 @@ export function ScheduleTable({ doc, day }: DayCtx) {
                       <div className="sb-thumbs">
                         {r.storyboardAssetIds.map((id) => {
                           const a = doc.assets[id]
-                          return a ? (
-                            <img key={id} src={`data:${a.mime};base64,${a.dataBase64}`} alt="分鏡" />
-                          ) : null
+                          return a ? <AssetImage key={id} asset={a} alt="分鏡" /> : null
                         })}
                       </div>
                     )}
