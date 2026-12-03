@@ -42,12 +42,24 @@ export async function signOut(): Promise<void> {
 /** 上線狀態回報間隔：後台把 2 分鐘內有回報的使用者視為在線 */
 const HEARTBEAT_MS = 60_000
 
+/**
+ * 回報一次「我還在」。
+ * supabase 的查詢要等到 await 或 then 才會真的送出，只寫 `void supabase.rpc(...)` 什麼都不會發生，
+ * 所以這裡一定要接 then。回報失敗不用處理，下一次再報就好。
+ */
+export function sendHeartbeat(): void {
+  void supabase.rpc('heartbeat').then(
+    () => undefined,
+    () => undefined,
+  )
+}
+
 /** 登入且分頁開著時，每分鐘回報一次「我還在」；分頁切到背景時暫停 */
 export function useHeartbeat(userId: string | undefined): void {
   useEffect(() => {
     if (!userId) return
     const beat = () => {
-      if (document.visibilityState === 'visible') void supabase.rpc('heartbeat')
+      if (document.visibilityState === 'visible') sendHeartbeat()
     }
     beat()
     const timer = setInterval(beat, HEARTBEAT_MS)

@@ -16,7 +16,8 @@ import { go } from '../router'
 import { ProjectTable } from './ProjectsPage'
 
 export function UserDetailPage({ id }: { id: string }) {
-  const users = useLoad(listUsers)
+  // 在線狀態會變，和使用者清單一樣每 30 秒更新
+  const users = useLoad(listUsers, 30_000)
   const projects = useLoad(listProjects)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)

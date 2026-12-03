@@ -23,7 +23,15 @@ export function useLoad<T>(fn: () => Promise<T>, intervalMs?: number) {
     void reload()
     if (!intervalMs) return
     const t = setInterval(() => void reload(), intervalMs)
-    return () => clearInterval(t)
+    // 分頁在背景時瀏覽器會放慢計時器，資料可能已經舊了：切回來就立刻更新一次
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void reload()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      clearInterval(t)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
   }, [reload, intervalMs])
 
   return { data, error, reload }
